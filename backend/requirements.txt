@@ -1,0 +1,8 @@
+# Base de données
+SQLAlchemy>=2.0,<2.1
+alembic>=1.13,<2
+psycopg2-binary>=2.9
+pgvector>=0.3
+
+# Configuration
+pydantic-settings>=2.2

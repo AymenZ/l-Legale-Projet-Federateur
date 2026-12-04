@@ -93,7 +93,7 @@ erDiagram
         text content
         varchar legal_status "en_vigueur | abroge"
         date valid_from
-        vector embedding "vector(768)"
+        vector embedding "vector(1024)"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -190,7 +190,7 @@ erDiagram
 | `content` | TEXT | NON | – | Texte intégral de l'article |
 | `legal_status` | VARCHAR(15) | NON | `CHECK (legal_status IN ('en_vigueur','abroge'))` | Seuls les articles en vigueur sont interrogés |
 | `valid_from` | DATE | OUI | – | Date d'entrée en vigueur |
-| `embedding` | VECTOR(768) | OUI | – | Embedding pour la recherche sémantique ⚠️ |
+| `embedding` | VECTOR(1024) | OUI | – | Embedding pour la recherche sémantique ⚠️ |
 | `created_at` | TIMESTAMPTZ | NON | `DEFAULT now()` | Date d'ingestion |
 | `updated_at` | TIMESTAMPTZ | NON | `DEFAULT now()`, mis à jour par trigger | Mise à jour du corpus |
 
@@ -228,7 +228,7 @@ erDiagram
 
 ## 5. Points à confirmer
 
-- ⚠️ **Modèle d'embeddings et dimension.** On part sur `multilingual-e5-base` (768 dimensions, textes jusqu'à 512 tokens), car `paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions) tronque à environ 128 tokens, ce qui coupe les articles longs. Choix provisoire : le benchmark de S3 valide ou change le modèle. En cas de changement, il faut modifier `VECTOR(n)` et recalculer tous les embeddings. Avec les modèles E5, le texte doit être préfixé (`query: ` pour les questions, `passage: ` pour les articles).
-- ⚠️ **Articles très longs.** Si certains articles dépassent 512 tokens, on ajoutera en S3 une table `article_chunks` (article, numéro de morceau, texte, embedding) et le retrieval se fera sur les morceaux.
+- ⚠️ **Modèle d'embeddings et dimension.** On part sur `BAAI/bge-m3` (1024 dimensions, textes jusqu'à 8 192 tokens, multilingue). Il couvre les articles longs du Code du travail (262 articles dépassent 2 000 caractères) et les fiches pratiques du ministère fournies dans `data/corpus/` ont déjà des embeddings BGE-M3 calculés. Choix provisoire : le benchmark de S3 valide ou change le modèle. En cas de changement, il faut modifier `VECTOR(n)` par une nouvelle migration et recalculer tous les embeddings. L'index HNSW de pgvector accepte jusqu'à 2 000 dimensions.
+- ⚠️ **Articles très longs.** Même avec 8 192 tokens, quelques articles (jusqu'à 112 000 caractères) dépassent la limite. Si le benchmark le justifie, on ajoutera en S3 une table `article_chunks` (article, numéro de morceau, texte, embedding) et le retrieval se fera sur les morceaux.
 - **Mise à jour du corpus.** Un article modifié est mis à jour en place. L'ancienne version citée dans une analyse reste lisible dans `clause_sources.extract`.
 - **Annuaire des juristes (US-08).** Il utilise `users.role = 'juriste' AND is_listed = TRUE`, sans table supplémentaire. Si on veut une spécialité par juriste, il faudra ajouter une table `lawyer_profiles`.

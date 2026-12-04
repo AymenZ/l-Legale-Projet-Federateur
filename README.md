@@ -36,6 +36,7 @@
 - [Équipe](#-équipe)
 - [Documentation](#-documentation)
 - [Avertissement](#-avertissement)
+- [Mode d'emploi](#-mode-demploi)
 
 ---
 
@@ -139,7 +140,7 @@ flowchart LR
 
 ## 🚀 Démarrage
 
-> Le projet se construit séance après séance. Aujourd'hui, seule la base de données est démarrable. L'objectif final est de lancer toute l'application avec `docker compose up --build` (Séance 7).
+> Le projet se construit séance après séance. Aujourd'hui, la base de données (PostgreSQL + pgvector), son schéma Alembic et des données de test sont disponibles. L'objectif final est de lancer toute l'application avec `docker compose up --build` (Séance 7).
 
 ```bash
 git clone <url-du-dépôt>
@@ -150,7 +151,7 @@ docker compose up -d     # démarre PostgreSQL 16 + pgvector (et Adminer)
 docker compose ps        # le statut « healthy » est attendu
 ```
 
-Adminer (administration de la base) est accessible sur `http://localhost:8080`.
+Adminer (administration de la base) est accessible sur `http://localhost:8080`. La création des tables, le chargement des données de test et l'accès à la base sont détaillés dans le [Mode d'emploi](#-mode-demploi) en bas de ce fichier.
 
 ## 📁 Structure du dépôt
 
@@ -160,17 +161,23 @@ Structure cible, complétée au fil des séances :
 .
 ├── .github/workflows/ci.yml     # Intégration continue
 ├── backend/
-│   ├── app/                     # API FastAPI + moteur IA
-│   ├── tests/                   # Tests Pytest (IA mockée)
-│   ├── Dockerfile
+│   ├── app/                     # Configuration, modèles SQLAlchemy (puis API FastAPI + moteur IA)
+│   ├── migrations/              # Migrations Alembic (schéma de la base)
+│   ├── seed/                    # seed.sql : données de test
+│   ├── tests/                   # Tests Pytest (IA mockée)            [S6]
+│   ├── alembic.ini
+│   ├── Dockerfile                                                    [S7]
 │   └── requirements.txt
-├── frontend/
-│   ├── src/                     # Application React
+├── frontend/                    # Application React + Vite             [S5]
+│   ├── src/
 │   ├── Dockerfile
 │   └── package.json
-├── database/                    # Scripts SQL (schéma, données de test)
-├── data/                        # Échantillons : contrats d'exemple, extraits du Code du travail
-├── docs/                        # fiche_cadrage.md, architecture.md
+├── database/
+│   └── init.sql                 # Active les extensions pgvector et pgcrypto (Docker)
+├── data/
+│   ├── contrats/                # Modèles de CDI / CDD (PDF) pour les tests
+│   └── corpus/                  # Code du travail et fiches pratiques (.parquet)
+├── docs/                        # fiche_cadrage.md, backlog_moscow.md, architecture.md
 ├── docker-compose.yml           # Développement
 ├── docker-compose.prod.yml      # Production
 ├── .env.example                 # Gabarit des variables d'environnement
@@ -195,7 +202,7 @@ docs(readme): add docker setup guide
 ## 🗓️ Feuille de route
 
 - [x] **S1 : Idéation et cadrage** : fiche de cadrage, backlog MoSCoW
-- [ ] **S2 : Architecture et données** : schéma de la base (ERD), Docker Compose avec PostgreSQL + pgvector
+- [x] **S2 : Architecture et données** : schéma de la base (ERD), Docker Compose avec PostgreSQL + pgvector, migrations Alembic, données de test
 - [ ] **S3 : Brique IA** : prototype du pipeline RAG et mesure de sa qualité sur le jeu de test
 - [ ] **S4 : Backend** : API REST FastAPI, ORM, endpoint d'analyse
 - [ ] **S5 : Frontend** : interface React et câblage de bout en bout
@@ -215,9 +222,107 @@ Les Pull Requests sont relues en croisé : chaque lead relit le code d'un autre.
 ## 📚 Documentation
 
 - [Fiche de cadrage](docs/fiche_cadrage.md) : problème, IA, architecture, périmètre, risques
-- Architecture et modèle de données : `docs/architecture.md` *(Séance 2)*
+- [Architecture et modèle de données](docs/architecture.md) : ERD, dictionnaire des données, choix de conception
+- [Données d'exemple](data/README.md) : contrats de test, corpus, sources et licences
 - Backlog : tableau Kanban dans l'onglet **Projects** du dépôt
 
 ## ⚠️ Avertissement
 
 I-Légale fournit une information juridique non contractuelle. Elle ne remplace pas l'avis d'un professionnel du droit.
+
+---
+
+## 🛠️ Mode d'emploi
+
+Toutes les commandes se lancent depuis la racine du dépôt, sauf mention contraire.
+
+### 1. Première installation
+
+```powershell
+cp .env.example .env
+```
+
+Ouvrir `.env` et remplacer `POSTGRES_PASSWORD` par un mot de passe de son choix. Le fichier `.env` n'est jamais commité.
+
+> Si PostgreSQL est déjà installé sur la machine, le port 5432 est pris : mettre `POSTGRES_PORT=5433` dans `.env`.
+
+### 2. Lancer et arrêter les conteneurs
+
+Docker Desktop doit être démarré.
+
+| Action | Commande |
+|---|---|
+| Démarrer (PostgreSQL + Adminer) | `docker compose up -d` |
+| Vérifier l'état (attendu : `healthy`) | `docker compose ps` |
+| Voir les logs de la base | `docker compose logs -f database` |
+| Arrêter, en gardant les données | `docker compose down` |
+| Arrêter et **effacer la base** | `docker compose down -v` |
+
+Le mot de passe est fixé au premier démarrage de la base. Si on le change dans `.env` ensuite, il faut faire `docker compose down -v` puis `docker compose up -d`.
+
+### 3. Créer les tables (migrations Alembic)
+
+À faire une seule fois, après avoir démarré les conteneurs.
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+alembic upgrade head
+```
+
+Les fois suivantes, il suffit d'activer le venv (`.venv\Scripts\activate`) avant les commandes `alembic`. Toutes se lancent depuis `backend/`.
+
+| Action | Commande |
+|---|---|
+| Créer / mettre à jour les tables | `alembic upgrade head` |
+| Voir la version appliquée | `alembic current` |
+| Supprimer toutes les tables | `alembic downgrade base` |
+| Générer une migration après modification de `app/models.py` | `alembic revision --autogenerate -m "description"` |
+| Vérifier que les modèles et la base correspondent | `alembic check` |
+
+Ne jamais modifier une migration déjà poussée sur `develop` : créer une nouvelle migration.
+
+### 4. Charger les données de test (seed)
+
+Après `alembic upgrade head`, depuis la racine du dépôt :
+
+```powershell
+Get-Content backend/seed/seed.sql | docker exec -i federateur_postgres psql -U postgres -d federateur_db
+```
+
+Il crée 3 utilisateurs, 4 articles, 2 contrats, 2 analyses, 3 clauses et 4 citations. Mot de passe de tous les comptes de test : `Password123!`. Le script peut être relancé sans créer de doublons.
+
+Pour repartir de zéro : `alembic downgrade base`, puis `alembic upgrade head`, puis relancer le seed.
+
+### 5. Accéder à la base
+
+**Adminer (navigateur)** : ouvrir `http://localhost:8080` et remplir :
+
+| Champ | Valeur |
+|---|---|
+| System | PostgreSQL |
+| Server | `database` |
+| Username | `postgres` (valeur de `POSTGRES_USER`) |
+| Password | valeur de `POSTGRES_PASSWORD` dans `.env` |
+| Database | `federateur_db` |
+
+**Terminal (psql dans le conteneur)** :
+
+```powershell
+docker exec -it federateur_postgres psql -U postgres -d federateur_db
+```
+
+Commandes utiles dans psql : `\dt` (tables), `\d users` (structure d'une table), `\dx` (extensions : `vector` doit apparaître), `\q` (quitter).
+
+**DBeaver ou autre client depuis le PC** : hôte `localhost`, port `5432` (ou `5433` si changé dans `.env`), base `federateur_db`, utilisateur `postgres`, mot de passe du `.env`.
+
+### En cas de problème
+
+| Symptôme | Cause probable et solution |
+|---|---|
+| `failed to connect to the docker API` | Docker Desktop n'est pas démarré. |
+| `database "federateur_db" does not exist` ou mauvais mot de passe en lançant Alembic | Un PostgreSQL local occupe le port 5432. Mettre `POSTGRES_PORT=5433` dans `.env`, puis `docker compose up -d`. |
+| Authentification refusée alors que le mot de passe du `.env` est bon | Le mot de passe a été changé après le premier démarrage : `docker compose down -v` puis `docker compose up -d`. |
+| `alembic` : commande introuvable | Le venv n'est pas activé : `.venv\Scripts\activate` dans `backend/`. |
