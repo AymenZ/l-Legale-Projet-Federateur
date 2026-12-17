@@ -178,6 +178,8 @@ class LegalArticle(Base):
             postgresql_with={"m": 16, "ef_construction": 64},
             postgresql_ops={"embedding": "vector_cosine_ops"},
         ),
+        # Recherche plein texte en français (migration 0002)
+        Index("ix_legal_articles_content_fts", text("to_tsvector('french', content)"), postgresql_using="gin"),
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()

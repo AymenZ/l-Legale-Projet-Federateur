@@ -1,0 +1,31 @@
+# Service IA d'I-Légale — dépendances figées (versions testées le 18/12/2026, Python 3.12, Windows 11).
+#
+# 1) PyTorch s'installe À PART, AVANT ce fichier, selon la machine :
+#      GPU NVIDIA (CUDA 12.4) : pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+#      Sans GPU               : pip install torch==2.6.0
+# 2) Puis : pip install -r requirements.txt
+#
+# Hors Python : PostgreSQL 16 + pgvector (docker compose), Ollama avec le modèle de LLM_MODEL_NAME.
+
+# Configuration et validation
+pydantic==2.14.4
+pydantic-settings==2.16.4
+
+# Base de données (lecture/écriture de legal_articles, recherche pgvector)
+SQLAlchemy==2.0.59
+psycopg2-binary==2.9.13
+
+# Extraction des contrats et lecture du corpus
+pypdf==7.2.0
+python-docx==1.2.0
+pyarrow==26.0.1
+
+# Embeddings BGE-M3 (tire transformers, tokenizers, huggingface-hub, safetensors)
+sentence-transformers==6.3.0
+transformers==5.26.0
+tokenizers==0.23.3
+numpy==2.5.5
+
+# Client du LLM local
+ollama==0.6.5
+httpx==0.29.0

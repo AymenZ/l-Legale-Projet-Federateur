@@ -10,13 +10,13 @@
 flowchart LR
     U["Utilisateur (client ou juriste)"] --> F["Frontend<br/>React + Vite"]
     F -- "HTTPS / JSON" --> B["API FastAPI<br/>auth JWT, routes, ORM"]
-    B --> S["Moteur IA (RAG)<br/>LangChain"]
+    B -- "HTTP / JSON" --> S["Service IA (RAG)<br/>ai-service/"]
     B -- "SQLAlchemy" --> D[("PostgreSQL 16<br/>+ pgvector")]
     S -- "recherche vectorielle" --> D
     S --> L["LLM<br/>Ollama ou API"]
 ```
 
-Le backend principal et le moteur IA sont dans le même service FastAPI (module `app/ai`). Ils sont découplés par une interface : l'IA reçoit un texte de contrat et renvoie un JSON validé par Pydantic. Si besoin, l'IA pourra devenir un micro-service séparé sans changer le schéma de base.
+Le moteur IA est un service séparé, dans le dossier `ai-service/` au même niveau que `backend/`. Le backend gère les utilisateurs, les contrats et la persistance ; le service IA fait l'extraction, le retrieval et l'appel au LLM. Ils sont découplés par une interface : l'IA reçoit un contrat et renvoie un JSON validé par Pydantic. Le schéma de la base reste géré par les migrations Alembic du backend ; le service IA lit et alimente seulement la table `legal_articles`.
 
 ---
 

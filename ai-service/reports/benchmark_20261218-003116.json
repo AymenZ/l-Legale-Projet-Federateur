@@ -1,0 +1,118 @@
+{
+  "date": "2026-12-18T00:31:16",
+  "llm": "llama3.1:8b",
+  "embedding_model": "BAAI/bge-m3",
+  "prompt_version": "v3",
+  "num_ctx": 8192,
+  "gpu_memory_used_total": "10538 MiB, 12288 MiB",
+  "contracts": [
+    {
+      "file": "cdd_modele_legalplace.pdf",
+      "words": 1645,
+      "clauses": 15,
+      "latency_ms": 74001,
+      "ms_per_clause": 4933,
+      "pydantic": "VALIDÉ",
+      "conforme": 7,
+      "non_conforme": 0,
+      "a_verifier": 8,
+      "sourced": 15,
+      "mean_cited_similarity": 0.764,
+      "unverified_mentions": 0,
+      "global_risk": "moyen",
+      "report": "C:\\federateur\\l-Legale-Projet-Federateur\\ai-service\\reports\\cdd_modele_legalplace_20261218-002803.md"
+    },
+    {
+      "file": "cdd_modele_officiel.pdf",
+      "words": 2159,
+      "clauses": 11,
+      "latency_ms": 54944,
+      "ms_per_clause": 4994,
+      "pydantic": "VALIDÉ",
+      "conforme": 2,
+      "non_conforme": 0,
+      "a_verifier": 9,
+      "sourced": 11,
+      "mean_cited_similarity": 0.768,
+      "unverified_mentions": 0,
+      "global_risk": "moyen",
+      "report": "C:\\federateur\\l-Legale-Projet-Federateur\\ai-service\\reports\\cdd_modele_officiel_20261218-002858.md"
+    },
+    {
+      "file": "cdi_modele_code_travail_numerique.pdf",
+      "words": 1686,
+      "clauses": 10,
+      "latency_ms": 61275,
+      "ms_per_clause": 6127,
+      "pydantic": "VALIDÉ",
+      "conforme": 5,
+      "non_conforme": 0,
+      "a_verifier": 5,
+      "sourced": 10,
+      "mean_cited_similarity": 0.757,
+      "unverified_mentions": 0,
+      "global_risk": "faible",
+      "report": "C:\\federateur\\l-Legale-Projet-Federateur\\ai-service\\reports\\cdi_modele_code_travail_numerique_20261218-003000.md"
+    },
+    {
+      "file": "cdi_modele_legalplace.pdf",
+      "words": 1357,
+      "clauses": 13,
+      "latency_ms": 62571,
+      "ms_per_clause": 4813,
+      "pydantic": "VALIDÉ",
+      "conforme": 7,
+      "non_conforme": 0,
+      "a_verifier": 6,
+      "sourced": 13,
+      "mean_cited_similarity": 0.748,
+      "unverified_mentions": 0,
+      "global_risk": "moyen",
+      "report": "C:\\federateur\\l-Legale-Projet-Federateur\\ai-service\\reports\\cdi_modele_legalplace_20261218-003103.md"
+    }
+  ],
+  "edge_cases": [
+    {
+      "case": "Fichier vide (.txt)",
+      "outcome": "InvalidInputError (gérée)",
+      "detail": "Le contrat est vide ou ne contient aucun texte exploitable (PDF scanné ?).",
+      "ms": 5
+    },
+    {
+      "case": "Texte collé ne contenant que des espaces",
+      "outcome": "InvalidInputError (gérée)",
+      "detail": "Le contrat est vide ou ne contient aucun texte exploitable (PDF scanné ?).",
+      "ms": 1
+    },
+    {
+      "case": "Format non supporté (.xlsx)",
+      "outcome": "InvalidInputError (gérée)",
+      "detail": "Format non supporté : .xlsx",
+      "ms": 0
+    },
+    {
+      "case": "PDF corrompu",
+      "outcome": "InvalidInputError (gérée)",
+      "detail": "Fichier illisible (corrompu.pdf) : Stream has ended unexpectedly",
+      "ms": 10
+    },
+    {
+      "case": "Texte trop long (70 000 caractères)",
+      "outcome": "InvalidInputError (gérée)",
+      "detail": "Contrat trop long (70016 caractères, maximum 60000).",
+      "ms": 4
+    },
+    {
+      "case": "Texte collé sans numérotation « Article N »",
+      "outcome": "analysé",
+      "detail": "2 clause(s), schéma validé",
+      "ms": 8102
+    },
+    {
+      "case": "LLM injoignable (Ollama arrêté)",
+      "outcome": "LLMUnavailableError (gérée)",
+      "detail": "Le LLM ne répond pas : vérifier qu'Ollama est lancé.",
+      "ms": 4609
+    }
+  ]
+}
