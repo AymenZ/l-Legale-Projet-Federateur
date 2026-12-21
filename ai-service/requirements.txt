@@ -29,3 +29,7 @@ numpy==2.5.5
 # Client du LLM local
 ollama==0.6.5
 httpx==0.29.0
+
+# API interne appelée par le backend
+fastapi==0.168.3
+uvicorn[standard]==0.58.0

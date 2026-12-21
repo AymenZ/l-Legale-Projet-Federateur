@@ -101,7 +101,7 @@ Le périmètre est priorisé avec la méthode MoSCoW. Le détail (10 User Storie
 
 ```mermaid
 flowchart LR
-    U["Utilisateur (client ou juriste)"] --> F["Frontend<br/>React + Vite"]
+    U["Utilisateur (client ou juriste)"] --> F["Frontend<br/>Next.js + Tailwind"]
     F -- "HTTPS / JSON" --> B["API FastAPI<br/>auth JWT, routes, validation"]
     B --> S["Moteur IA<br/>LangChain, RAG"]
     B -- "SQLAlchemy" --> D[("PostgreSQL 16<br/>+ pgvector")]
@@ -111,7 +111,7 @@ flowchart LR
 
 | Couche | Technologies |
 |---|---|
-| **Frontend** | React (JavaScript) + Vite |
+| **Frontend** | Next.js (React, TypeScript) + Tailwind CSS |
 | **Backend** | FastAPI, Pydantic, SQLAlchemy + Alembic, authentification JWT |
 | **Base de données** | PostgreSQL 16 + extension pgvector |
 | **IA / Moteur** | LangChain · embeddings multilingues `sentence-transformers` (Hugging Face) · LLM (Ollama en local ou API) · `pypdf` et `python-docx` pour l'extraction |
@@ -160,20 +160,20 @@ Structure cible, complétée au fil des séances :
 ```text
 .
 ├── .github/workflows/ci.yml     # Intégration continue
-├── backend/
-│   ├── app/                     # Configuration, modèles SQLAlchemy (puis API FastAPI)
+├── backend/                     # API REST FastAPI (détail : backend/README.md)
+│   ├── app/                     # core/, db/, models/, schemas/, services/, api/v1/endpoints/, main.py
 │   ├── migrations/              # Migrations Alembic (schéma de la base)
+│   ├── scripts/                 # create_admin.py
 │   ├── seed/                    # seed.sql : données de test
-│   ├── tests/                   # Tests Pytest (IA mockée)            [S6]
+│   ├── tests/                   # Tests pytest (service IA simulé)
 │   ├── alembic.ini
-│   ├── Dockerfile                                                    [S7]
 │   └── requirements.txt
 ├── ai-service/                  # Service IA (RAG) : extraction, retrieval, LLM, PoC
 │   ├── app/                     # Pipeline d'analyse (voir ai-service/README.md)
 │   ├── scripts/                 # Ingestion du Code du travail dans pgvector
 │   ├── poc_inference.py         # Démo de la séance 3
 │   └── requirements.txt
-├── frontend/                    # Application React + Vite             [S5]
+├── frontend/                    # Application web                     [S5]
 │   ├── src/
 │   ├── Dockerfile
 │   └── package.json
@@ -229,6 +229,8 @@ Les Pull Requests sont relues en croisé : chaque lead relit le code d'un autre.
 - [Fiche de cadrage](docs/fiche_cadrage.md) : problème, IA, architecture, périmètre, risques
 - [Architecture et modèle de données](docs/architecture.md) : ERD, dictionnaire des données, choix de conception
 - [Données d'exemple](data/README.md) : contrats de test, corpus, sources et licences
+- [Guide du backend](docs/backend.md) : ce qui a été construit, comment lancer, tester et voir les données
+- [API backend](backend/README.md) : arborescence, rôles, sécurité, codes HTTP ; schéma OpenAPI : [docs/openapi.json](docs/openapi.json)
 - [Benchmark de la brique IA](docs/ai_benchmark.md) : latence, validation Pydantic, cas limites, qualité des verdicts
 - Backlog : tableau Kanban dans l'onglet **Projects** du dépôt
 
@@ -324,6 +326,42 @@ Commandes utiles dans psql : `\dt` (tables), `\d users` (structure d'une table),
 
 **DBeaver ou autre client depuis le PC** : hôte `localhost`, port `5432` (ou `5433` si changé dans `.env`), base `federateur_db`, utilisateur `postgres`, mot de passe du `.env`.
 
+### 6. Lancer l'API et le service IA
+
+Le fichier `.env` doit contenir un vrai `SECRET_KEY` et un vrai `AI_SERVICE_TOKEN` (l'API refuse de démarrer avec
+les valeurs d'exemple). Pour en générer un :
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Service IA (terminal 1, depuis `ai-service/`, avec Ollama lancé ; démarrage 15 s à 1 min) :
+
+```powershell
+uvicorn app.main:app --port 8001
+```
+
+API (terminal 2, depuis `backend/`, venv activé) :
+
+```powershell
+uvicorn app.main:app --reload --port 8000
+```
+
+Swagger : `http://localhost:8000/docs`. Bouton **Authorize** : l'e-mail dans `username` (comptes du seed :
+mot de passe `Password123!`).
+
+Créer un administrateur (depuis `backend/`, mot de passe demandé de façon masquée) :
+
+```powershell
+python -m scripts.create_admin --email admin@ilegale.fr --name "Admin I-Légale"
+```
+
+Lancer les tests du backend (depuis `backend/`, le conteneur PostgreSQL doit tourner) :
+
+```powershell
+python -m pytest
+```
+
 ### En cas de problème
 
 | Symptôme | Cause probable et solution |
@@ -331,4 +369,6 @@ Commandes utiles dans psql : `\dt` (tables), `\d users` (structure d'une table),
 | `failed to connect to the docker API` | Docker Desktop n'est pas démarré. |
 | `database "federateur_db" does not exist` ou mauvais mot de passe en lançant Alembic | Un PostgreSQL local occupe le port 5432. Mettre `POSTGRES_PORT=5433` dans `.env`, puis `docker compose up -d`. |
 | Authentification refusée alors que le mot de passe du `.env` est bon | Le mot de passe a été changé après le premier démarrage : `docker compose down -v` puis `docker compose up -d`. |
+| L'API refuse de démarrer : `SECRET_KEY` ou `AI_SERVICE_TOKEN` | Valeurs d'exemple encore présentes dans `.env` : les générer (voir §6). |
+| `POST /analyze` renvoie 503 | Le service IA n'est pas lancé (port 8001) ou Ollama est arrêté. |
 | `alembic` : commande introuvable | Le venv n'est pas activé : `.venv\Scripts\activate` dans `backend/`. |
