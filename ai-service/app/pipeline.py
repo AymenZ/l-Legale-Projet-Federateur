@@ -7,7 +7,7 @@ from pathlib import Path
 
 from app import llm
 from app.embeddings import EMBEDDING_MODEL_NAME
-from app.extract import InvalidInputError, extract_text
+from app.extract import InvalidInputError, extract_text, validate_text
 from app.retrieval import Passage, retrieve_batch
 from app.schemas import ClauseVerdict, ContractAnalysis, Source
 from app.segment import Clause, guess_category, segment
@@ -181,8 +181,15 @@ class ContractAnalyzer:
     """Moteur d'analyse (sera encapsulé dans AIService pour l'API en séance 4)."""
 
     def analyze(self, source: str | Path, mode: str = "client", max_clauses: int | None = None) -> ContractAnalysis:
+        """`source` : chemin d'un fichier (PDF, DOCX, TXT) ou texte collé."""
+        return self._run(extract_text(source), mode, max_clauses)
+
+    def analyze_text(self, text: str, mode: str = "client", max_clauses: int | None = None) -> ContractAnalysis:
+        """Texte déjà extrait (cas de l'API : le backend envoie le texte du contrat)."""
+        return self._run(validate_text(text), mode, max_clauses)
+
+    def _run(self, text: str, mode: str, max_clauses: int | None) -> ContractAnalysis:
         start = time.perf_counter()
-        text = extract_text(source)
         clauses = segment(text)
         if not clauses:
             raise InvalidInputError("Aucune clause détectée dans le contrat.")

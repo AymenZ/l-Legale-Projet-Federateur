@@ -40,7 +40,11 @@ def extract_text(source: str | Path) -> str:
             raise InvalidInputError(f"Fichier illisible ({path.name}) : {exc}") from exc
     else:
         text = source
+    return validate_text(text)
 
+
+def validate_text(text: str) -> str:
+    """Nettoie et valide un texte de contrat déjà extrait (texte collé, ou envoyé par le backend)."""
     text = _clean(text)
     if not text:
         raise InvalidInputError("Le contrat est vide ou ne contient aucun texte exploitable (PDF scanné ?).")

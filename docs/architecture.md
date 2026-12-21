@@ -35,8 +35,9 @@ erDiagram
         varchar email UK
         varchar hashed_password
         varchar full_name
-        varchar role "client | juriste"
-        boolean is_listed "visible dans l'annuaire (juristes)"
+        varchar role "client | juriste | admin"
+        boolean is_active "compte actif"
+        timestamptz last_login_at
         timestamptz created_at
         timestamptz updated_at
     }
@@ -128,8 +129,9 @@ erDiagram
 | `email` | VARCHAR(255) | NON | UNIQUE | Identifiant de connexion |
 | `hashed_password` | VARCHAR(255) | NON | – | Hash bcrypt / argon2 |
 | `full_name` | VARCHAR(150) | NON | – | Nom affiché (et dans l'annuaire des juristes) |
-| `role` | VARCHAR(20) | NON | `CHECK (role IN ('client','juriste'))` | Rôle, détermine le mode d'analyse |
-| `is_listed` | BOOLEAN | NON | `DEFAULT FALSE`, `CHECK (role = 'juriste' OR is_listed = FALSE)` | Le juriste accepte d'apparaître dans l'annuaire (US-08). Un client ne peut pas être listé. |
+| `role` | VARCHAR(20) | NON | `CHECK (role IN ('client','juriste','admin'))` | Rôle, détermine les droits et le mode d'analyse |
+| `is_active` | BOOLEAN | NON | `DEFAULT TRUE` | Un compte désactivé par un admin ne peut plus se connecter |
+| `last_login_at` | TIMESTAMPTZ | OUI | – | Dernière connexion réussie |
 | `created_at` | TIMESTAMPTZ | NON | `DEFAULT now()` | Date d'inscription |
 | `updated_at` | TIMESTAMPTZ | NON | `DEFAULT now()`, mis à jour par trigger | Dernière modification |
 
@@ -231,4 +233,85 @@ erDiagram
 - ⚠️ **Modèle d'embeddings et dimension.** On part sur `BAAI/bge-m3` (1024 dimensions, textes jusqu'à 8 192 tokens, multilingue). Il couvre les articles longs du Code du travail (262 articles dépassent 2 000 caractères) et les fiches pratiques du ministère fournies dans `data/corpus/` ont déjà des embeddings BGE-M3 calculés. Choix provisoire : le benchmark de S3 valide ou change le modèle. En cas de changement, il faut modifier `VECTOR(n)` par une nouvelle migration et recalculer tous les embeddings. L'index HNSW de pgvector accepte jusqu'à 2 000 dimensions.
 - ⚠️ **Articles très longs.** Même avec 8 192 tokens, quelques articles (jusqu'à 112 000 caractères) dépassent la limite. Si le benchmark le justifie, on ajoutera en S3 une table `article_chunks` (article, numéro de morceau, texte, embedding) et le retrieval se fera sur les morceaux.
 - **Mise à jour du corpus.** Un article modifié est mis à jour en place. L'ancienne version citée dans une analyse reste lisible dans `clause_sources.extract`.
-- **Annuaire des juristes (US-08).** Il utilise `users.role = 'juriste' AND is_listed = TRUE`, sans table supplémentaire. Si on veut une spécialité par juriste, il faudra ajouter une table `lawyer_profiles`.
+- **Annuaire des juristes (US-08).** Réalisé avec la table `lawyer_profiles` (migration 0003, voir §6) : un juriste apparaît s'il est validé par un admin et a choisi d'être listé.
+
+---
+
+## 6. Évolution du schéma : authentification, rôles et collaboration (migration 0003)
+
+La séance 4 ajoute le rôle `admin`, la validation des juristes, les sessions sécurisées, le partage d'une
+analyse avec un juriste et le journal d'audit. `users.is_listed` est déplacé dans `lawyer_profiles`.
+
+```mermaid
+erDiagram
+    USERS ||--o| LAWYER_PROFILES : "a_un_profil"
+    USERS ||--o{ REFRESH_TOKENS : "ouvre"
+    USERS ||--o{ CONTRACTS : "depose"
+    ANALYSES ||--o{ ANALYSIS_SHARES : "est_partagee"
+    USERS ||--o{ ANALYSIS_SHARES : "recoit (juriste)"
+    ANALYSES ||--o{ ANNOTATIONS : "est_annotee"
+    CLAUSE_ANALYSES |o--o{ ANNOTATIONS : "vise"
+    USERS ||--o{ ANNOTATIONS : "redige"
+    USERS |o--o{ AUDIT_LOGS : "agit"
+
+    LAWYER_PROFILES {
+        uuid user_id PK, FK
+        varchar status "pending | approved | rejected | suspended"
+        varchar specialty
+        varchar city
+        boolean is_listed "seulement si approved"
+        uuid reviewed_by_id FK "admin, SET NULL"
+        timestamptz reviewed_at
+    }
+    REFRESH_TOKENS {
+        uuid id PK
+        uuid user_id FK
+        uuid family_id "une session"
+        char token_hash UK "SHA-256, jamais le token"
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+    LOGIN_ATTEMPTS {
+        uuid id PK
+        varchar email
+        varchar ip
+        boolean success
+        timestamptz created_at
+    }
+    ANALYSIS_SHARES {
+        uuid id PK
+        uuid analysis_id FK
+        uuid lawyer_id FK
+    }
+    ANNOTATIONS {
+        uuid id PK
+        uuid analysis_id FK
+        uuid clause_analysis_id FK "optionnel"
+        uuid author_id FK
+        varchar decision "valide | conteste"
+        text body
+    }
+    AUDIT_LOGS {
+        uuid id PK
+        uuid actor_id FK "SET NULL"
+        varchar action
+        varchar target_type
+        uuid target_id
+        jsonb details
+    }
+```
+
+| Table | Rôle | Choix |
+|:---|:---|:---|
+| `lawyer_profiles` | Informations propres aux juristes | Table 1–1 plutôt que des colonnes vides chez les clients (3NF) ; `CHECK` : listé seulement si validé |
+| `refresh_tokens` | Sessions | Seule l'empreinte est stockée ; `family_id` permet de révoquer toute une session si un token volé est réutilisé |
+| `login_attempts` | Limitation de la force brute | Index `(email, created_at)` et `(ip, created_at)` pour compter les échecs récents |
+| `analysis_shares` | Accès d'un juriste à une analyse | `UNIQUE (analysis_id, lawyer_id)` ; suppression = révocation |
+| `annotations` | Avis du juriste, global ou par clause | `CASCADE` avec l'analyse et la clause |
+| `audit_logs` | Traçabilité des actions sensibles | `actor_id` en `SET NULL` : la trace survit à la suppression du compte, sans données personnelles |
+
+Autres colonnes ajoutées : `contracts.file_size_bytes` ; dans `clause_analyses`, `title`, `rule_quote`,
+`clause_value` et `comparison` (raisonnement du LLM, prompt v3).
+
+La migration 0003 renomme aussi les contraintes `CHECK` créées en 0001, dont le nom avait été doublé par la
+convention de nommage (`ck_users_ck_users_role` devient `ck_users_role`).

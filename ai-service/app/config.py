@@ -1,6 +1,7 @@
 """Configuration du service IA, lue depuis le fichier .env à la racine du dépôt (partagé avec le backend)."""
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -11,6 +12,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=ROOT_DIR / ".env", env_file_encoding="utf-8", extra="ignore"
     )
+
+    environment: str = "development"
+    ai_service_token: str = Field(min_length=16)  # secret partagé avec le backend (en-tête X-Internal-Token)
 
     # Base PostgreSQL + pgvector (le service IA lit et alimente la table legal_articles)
     postgres_user: str = "postgres"
