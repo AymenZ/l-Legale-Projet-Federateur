@@ -173,7 +173,7 @@ Structure cible, complétée au fil des séances :
 │   ├── scripts/                 # Ingestion du Code du travail dans pgvector
 │   ├── poc_inference.py         # Démo de la séance 3
 │   └── requirements.txt
-├── frontend/                    # Next.js + Tailwind (détail : frontend/README.md)
+├── frontend/                    # Application web                     [S5]
 │   ├── src/
 │   ├── Dockerfile
 │   └── package.json
@@ -229,7 +229,6 @@ Les Pull Requests sont relues en croisé : chaque lead relit le code d'un autre.
 - [Fiche de cadrage](docs/fiche_cadrage.md) : problème, IA, architecture, périmètre, risques
 - [Architecture et modèle de données](docs/architecture.md) : ERD, dictionnaire des données, choix de conception
 - [Données d'exemple](data/README.md) : contrats de test, corpus, sources et licences
-- [Frontend](frontend/README.md) : pages, console d'analyse, session, démo de la séance 5
 - [Guide du backend](docs/backend.md) : ce qui a été construit, comment lancer, tester et voir les données
 - [API backend](backend/README.md) : arborescence, rôles, sécurité, codes HTTP ; schéma OpenAPI : [docs/openapi.json](docs/openapi.json)
 - [Benchmark de la brique IA](docs/ai_benchmark.md) : latence, validation Pydantic, cas limites, qualité des verdicts
@@ -362,20 +361,6 @@ Lancer les tests du backend (depuis `backend/`, le conteneur PostgreSQL doit tou
 ```powershell
 python -m pytest
 ```
-
-### 7. Lancer le frontend
-
-Terminal 3, depuis `frontend/` (Node.js 20.9 ou plus ; la première fois : `npm install` puis
-`Copy-Item .env.local.example .env.local`) :
-
-```powershell
-npm run dev
-```
-
-Ouvrir `http://localhost:3000` (toujours `localhost`, pas `127.0.0.1`). Détails, pages et démo : [`frontend/README.md`](frontend/README.md).
-
-**Ordre de démarrage complet** : Docker Desktop et Ollama → `docker compose up -d` → service IA (port 8001) →
-backend (port 8000) → frontend (port 3000).
 
 ### En cas de problème
 
