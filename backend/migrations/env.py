@@ -5,8 +5,8 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 import app.models  # noqa: F401  (enregistre les tables dans Base.metadata)
-from app.config import settings
-from app.db import Base
+from app.core.config import settings
+from app.db.base import Base
 
 config = context.config
 if config.config_file_name is not None:

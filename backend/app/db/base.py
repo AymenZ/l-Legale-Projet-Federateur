@@ -1,8 +1,6 @@
-"""Base déclarative SQLAlchemy et connexion à PostgreSQL."""
-from sqlalchemy import MetaData, create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
-
-from app.config import settings
+"""Base déclarative SQLAlchemy commune à tous les modèles."""
+from sqlalchemy import MetaData
+from sqlalchemy.orm import DeclarativeBase
 
 # Convention de nommage : noms de contraintes déterministes, donc migrations Alembic stables.
 NAMING_CONVENTION = {
@@ -16,7 +14,3 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
-
-
-engine = create_engine(settings.database_url, pool_pre_ping=True)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)

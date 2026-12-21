@@ -1,8 +1,32 @@
-# Base de données
-SQLAlchemy>=2.0,<2.1
-alembic>=1.13,<2
-psycopg2-binary>=2.9
-pgvector>=0.3
+# Backend I-Légale (API FastAPI) — versions testées le 18/12/2026, Python 3.12.
+# Installation : pip install -r requirements.txt
 
-# Configuration
-pydantic-settings>=2.2
+# API
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+python-multipart==0.0.36        # formulaires OAuth2 et dépôt de fichiers
+
+# Base de données
+SQLAlchemy==2.0.59
+alembic==1.20.1
+psycopg2-binary==2.9.13
+pgvector==0.5.1
+
+# Configuration et validation
+pydantic==2.14.4
+pydantic-settings==2.16.4
+email-validator==2.4.0
+
+# Sécurité
+PyJWT==2.15.1                   # tokens d'accès JWT
+pwdlib[argon2,bcrypt]==0.4.2    # hachage des mots de passe (Argon2id)
+
+# Lecture des contrats déposés
+pypdf==7.2.0
+python-docx==1.2.0
+
+# Appel du service IA
+httpx==0.29.0
+
+# Tests
+pytest==9.2.0

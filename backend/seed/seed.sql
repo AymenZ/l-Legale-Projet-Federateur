@@ -1,18 +1,25 @@
 -- ============================================================================
 -- Données de test I-Légale (développement uniquement).
--- Mot de passe de TOUS les comptes de test : Password123!   (hash bcrypt ci-dessous)
+-- Mot de passe de TOUS les comptes de test : Password123!   (hash bcrypt, converti en Argon2 à la 1re connexion)
 -- Idempotent : peut être rejoué sans doublon (ON CONFLICT DO NOTHING).
 -- Usage : voir backend/seed/README.md
 -- Les embeddings sont laissés NULL : ils seront calculés à l'ingestion du corpus (S3).
 -- ============================================================================
 BEGIN;
 
--- 1. Utilisateurs : 2 clients et 1 juriste listé dans l'annuaire -------------
-INSERT INTO users (id, email, hashed_password, full_name, role, is_listed) VALUES
- ('11111111-1111-1111-1111-111111111111', 'sarah.client@example.com',  '$2b$12$O/gzo0rOIPoAihbmLkEHKOjR5GDZMm1M5uDKb1jf/i6KbiviOl7DK', 'Sarah Ben Ali',   'client',  FALSE),
- ('22222222-2222-2222-2222-222222222222', 'karim.tpe@example.com',     '$2b$12$O/gzo0rOIPoAihbmLkEHKOjR5GDZMm1M5uDKb1jf/i6KbiviOl7DK', 'Karim Trabelsi',  'client',  FALSE),
- ('33333333-3333-3333-3333-333333333333', 'maitre.dupont@example.com', '$2b$12$O/gzo0rOIPoAihbmLkEHKOjR5GDZMm1M5uDKb1jf/i6KbiviOl7DK', 'Me Claire Dupont', 'juriste', TRUE)
+-- 1. Utilisateurs : 2 clients, 1 juriste validé et listé, 1 juriste en attente de validation ---
+--    (aucun admin : les administrateurs se créent avec `python -m scripts.create_admin`)
+INSERT INTO users (id, email, hashed_password, full_name, role) VALUES
+ ('11111111-1111-1111-1111-111111111111', 'sarah.client@example.com',  '$2b$12$O/gzo0rOIPoAihbmLkEHKOjR5GDZMm1M5uDKb1jf/i6KbiviOl7DK', 'Sarah Ben Ali',    'client'),
+ ('22222222-2222-2222-2222-222222222222', 'karim.tpe@example.com',     '$2b$12$O/gzo0rOIPoAihbmLkEHKOjR5GDZMm1M5uDKb1jf/i6KbiviOl7DK', 'Karim Trabelsi',   'client'),
+ ('33333333-3333-3333-3333-333333333333', 'maitre.dupont@example.com', '$2b$12$O/gzo0rOIPoAihbmLkEHKOjR5GDZMm1M5uDKb1jf/i6KbiviOl7DK', 'Me Claire Dupont', 'juriste'),
+ ('44444444-4444-4444-4444-444444444444', 'maitre.martin@example.com', '$2b$12$O/gzo0rOIPoAihbmLkEHKOjR5GDZMm1M5uDKb1jf/i6KbiviOl7DK', 'Me Paul Martin',   'juriste')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO lawyer_profiles (user_id, status, specialty, city, is_listed) VALUES
+ ('33333333-3333-3333-3333-333333333333', 'approved', 'Droit social', 'Paris', TRUE),
+ ('44444444-4444-4444-4444-444444444444', 'pending',  'Droit du travail', 'Lyon', FALSE)
+ON CONFLICT (user_id) DO UPDATE SET specialty = EXCLUDED.specialty, city = EXCLUDED.city;
 
 -- 2. Corpus légal (extraits fictifs, à remplacer par l'ingestion DILA en S3) --
 INSERT INTO legal_articles (id, article_ref, section_title, content, legal_status, valid_from) VALUES
