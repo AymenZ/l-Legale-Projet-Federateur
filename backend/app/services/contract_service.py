@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.exceptions import ConflictError, NotFoundError, PayloadTooLargeError
-from app.models import Contract, User
-from app.services import audit_service, file_storage, text_extraction
+from app.models import Contract, ContractFile, User
+from app.services import audit_service, text_extraction
 
 
 def _hash(text: str) -> str:
@@ -32,21 +32,15 @@ async def create_from_upload(db: Session, user: User, title: str, upload: Upload
     content_hash = _hash(text)
     _ensure_not_duplicate(db, user, content_hash)
 
-    relative_path = file_storage.save(user.id, kind, content)
     contract = Contract(
         user_id=user.id, title=title.strip(), source_type=kind, file_name=(upload.filename or "")[:255],
-        file_path=relative_path, file_size_bytes=len(content), content_hash=content_hash, extracted_text=text,
+        file_size_bytes=len(content), content_hash=content_hash, extracted_text=text, file=ContractFile(content=content),
     )
     db.add(contract)
-    try:
-        db.flush()
-        audit_service.record(db, "contract.create", actor_id=user.id, target_type="contract",
-                             target_id=contract.id, ip=ip, details={"source_type": kind})
-        db.commit()
-    except Exception:
-        db.rollback()
-        file_storage.delete(relative_path)
-        raise
+    db.flush()
+    audit_service.record(db, "contract.create", actor_id=user.id, target_type="contract", target_id=contract.id,
+                         ip=ip, details={"source_type": kind})
+    db.commit()
     db.refresh(contract)
     return contract
 
@@ -88,8 +82,6 @@ def get_owned(db: Session, user: User, contract_id: uuid.UUID) -> Contract:
 
 def delete(db: Session, user: User, contract_id: uuid.UUID, ip: str | None) -> None:
     contract = get_owned(db, user, contract_id)
-    path = contract.file_path
-    db.delete(contract)  # analyses, clauses, citations, partages et annotations suivent (CASCADE)
+    db.delete(contract)  # fichier, analyses, clauses, citations, partages et annotations suivent (CASCADE)
     audit_service.record(db, "contract.delete", actor_id=user.id, target_type="contract", target_id=contract_id, ip=ip)
     db.commit()
-    file_storage.delete(path)

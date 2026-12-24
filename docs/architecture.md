@@ -48,7 +48,6 @@ erDiagram
         varchar title
         varchar source_type "pdf | docx | text"
         varchar file_name "NULL si texte collé"
-        varchar file_path "NULL si texte collé"
         char content_hash "SHA-256 du texte, unique par utilisateur"
         text extracted_text
         timestamptz uploaded_at
@@ -143,7 +142,6 @@ erDiagram
 | `title` | VARCHAR(255) | NON | – | Titre donné par l'utilisateur |
 | `source_type` | VARCHAR(10) | NON | `CHECK (source_type IN ('pdf','docx','text'))` | Format d'entrée |
 | `file_name` | VARCHAR(255) | OUI | – | Nom du fichier d'origine |
-| `file_path` | VARCHAR(500) | OUI | `CHECK ((source_type='text') = (file_path IS NULL))` | Emplacement de stockage |
 | `content_hash` | CHAR(64) | NON | `UNIQUE (user_id, content_hash)` | SHA-256 du texte : empêche de déposer deux fois le même contrat pour un utilisateur |
 | `extracted_text` | TEXT | NON | – | Texte extrait, base de la segmentation |
 | `uploaded_at` | TIMESTAMPTZ | NON | `DEFAULT now()` | Date de dépôt |
@@ -315,3 +313,9 @@ Autres colonnes ajoutées : `contracts.file_size_bytes` ; dans `clause_analyses`
 
 La migration 0003 renomme aussi les contraintes `CHECK` créées en 0001, dont le nom avait été doublé par la
 convention de nommage (`ck_users_ck_users_role` devient `ck_users_role`).
+
+### Migration 0004 : fichiers en base
+
+Les fichiers déposés passent du disque du serveur à la table `contract_files` (`contract_id` clé primaire et étrangère vers
+`contracts`, `content` BYTEA, `CASCADE`). La colonne `contracts.file_path` disparaît. Raison : le disque d'un hébergeur cloud
+est effacé à chaque redémarrage. La table est séparée pour que les listes de contrats ne lisent jamais le contenu des fichiers.

@@ -1,6 +1,6 @@
 # Image du frontend (Next.js). Construire depuis la racine : docker build -t ilegale-frontend ./frontend
-# L'adresse de l'API est figée dans le JavaScript AU MOMENT DU BUILD (variable NEXT_PUBLIC_*) :
-#   docker build --build-arg NEXT_PUBLIC_API_URL=https://api.exemple.fr -t ilegale-frontend ./frontend
+# Le frontend relaie /api vers le backend. L'adresse est figée AU MOMENT DU BUILD :
+#   docker build --build-arg BACKEND_URL=https://api.exemple.fr -t ilegale-frontend ./frontend
 # --- Étape 1 : dépendances ---
 FROM node:20-alpine AS deps
 WORKDIR /app
@@ -10,8 +10,8 @@ RUN npm ci
 # --- Étape 2 : build de production ---
 FROM node:20-alpine AS builder
 WORKDIR /app
-ARG NEXT_PUBLIC_API_URL=http://localhost:8000
-ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1
+ARG BACKEND_URL=http://backend:8000
+ENV BACKEND_URL=${BACKEND_URL} NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

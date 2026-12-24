@@ -1,5 +1,5 @@
 """Fixtures de test : base PostgreSQL dédiée (federateur_test), migrée par Alembic, vidée entre chaque
-test ; service IA simulé (aucun GPU nécessaire) ; dossier de fichiers temporaire.
+test ; service IA simulé (aucun GPU nécessaire).
 
 Prérequis : `docker compose up -d` (le conteneur PostgreSQL doit tourner)."""
 import os
@@ -15,8 +15,6 @@ os.environ["ENVIRONMENT"] = "test"
 os.environ["SECRET_KEY"] = secrets.token_urlsafe(48)
 os.environ["AI_SERVICE_TOKEN"] = secrets.token_urlsafe(32)
 
-from pathlib import Path  # noqa: E402
-
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
@@ -26,7 +24,7 @@ from sqlalchemy import create_engine, text  # noqa: E402
 from app.core.config import BACKEND_DIR, settings  # noqa: E402
 
 TABLES = ["audit_logs", "annotations", "analysis_shares", "clause_sources", "clause_analyses", "analyses",
-          "contracts", "refresh_tokens", "login_attempts", "lawyer_profiles", "users"]
+          "contract_files", "contracts", "refresh_tokens", "login_attempts", "lawyer_profiles", "users"]
 PASSWORD = "MotDePasse2026"
 
 
@@ -53,11 +51,10 @@ def test_database():
 
 
 @pytest.fixture(autouse=True)
-def clean_tables(tmp_path: Path, monkeypatch):
+def clean_tables():
     from app.db.session import engine
     with engine.begin() as conn:
         conn.execute(text("TRUNCATE " + ", ".join(TABLES) + " RESTART IDENTITY CASCADE"))
-    monkeypatch.setattr(settings, "upload_dir", tmp_path / "uploads")
     yield
 
 
