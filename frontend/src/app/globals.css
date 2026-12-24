@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* Charte I-Légale : anthracite / bleu nuit, papier, accent laiton discret. */
+@theme {
+  --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-ink-950: #0d1215;
+  --color-ink-900: #141b1f;
+  --color-ink-800: #1c2529;
+  --color-ink-700: #27323a;
+  --color-ink-600: #36434b;
+  --color-ink-500: #57646c;
+  --color-ink-400: #808b92;
+  --color-ink-300: #aab3b8;
+  --color-ink-200: #d3d8db;
+  --color-ink-100: #e9ecee;
+
+  --color-navy-900: #121c26;
+  --color-navy-800: #1a2734;
+
+  --color-paper: #f7f5f0;
+  --color-paper-dark: #efebe2;
+
+  --color-gold-700: #7d6136;
+  --color-gold-600: #96764a;
+  --color-gold-500: #b08d57;
+  --color-gold-400: #c6a777;
+  --color-gold-200: #e8d9bf;
+  --color-gold-100: #f5eee1;
+
+  --animate-fade-in: fade-in 0.45s ease-out both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes shimmer {
+  from { background-position: -400px 0; }
+  to { background-position: 400px 0; }
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  @apply bg-paper text-ink-900 font-sans antialiased;
+}
+
+/* Fond photographique avec voile sombre : si l'image est absente, le dégradé seul reste lisible. */
+.hero-photo {
+  background-color: var(--color-navy-900);
+  background-size: cover;
+  background-position: center;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-ink-100) 0px, #f6f7f8 80px, var(--color-ink-100) 160px);
+  background-size: 800px 100%;
+  animation: var(--animate-shimmer);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold-500);
+  outline-offset: 2px;
+}
