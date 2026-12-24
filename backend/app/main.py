@@ -7,7 +7,7 @@ Documentation interactive : http://localhost:8000/docs
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -110,3 +110,10 @@ async def unexpected_error_handler(request: Request, exc: Exception):
 
 
 app.include_router(api_router, prefix=settings.api_v1_prefix)
+
+
+@app.get("/health", include_in_schema=False)
+def liveness():
+    """Sonde pour Docker et l'hébergeur : l'API répond, sans interroger la base ni le service IA.
+    L'état détaillé des dépendances est sur GET /api/v1/health."""
+    return {"status": "healthy", "service": settings.project_name}

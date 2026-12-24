@@ -2,7 +2,7 @@
 import hashlib
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from pwdlib import PasswordHash
@@ -36,12 +36,12 @@ def verify_password(password: str, hashed: str | None) -> tuple[bool, str | None
 
 
 # --------------------------------------------------------------------------- JWT d'accès
-ACCESS_TOKEN_TYPE = "access"
+ACCESS_TOKEN_TYPE = "access"  # noqa: S105 (type de token, pas un secret)
 
 
 def create_access_token(user_id: uuid.UUID, role: str) -> tuple[str, int]:
     """JWT court signé (HS256). Retourne (token, durée de validité en secondes)."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expires = timedelta(minutes=settings.access_token_expire_minutes)
     payload = {
         "sub": str(user_id),

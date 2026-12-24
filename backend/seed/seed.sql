@@ -2,7 +2,7 @@
 -- Données de test I-Légale (développement uniquement).
 -- Mot de passe de TOUS les comptes de test : Password123!   (hash bcrypt, converti en Argon2 à la 1re connexion)
 -- Idempotent : peut être rejoué sans doublon (ON CONFLICT DO NOTHING).
--- Usage : voir backend/seed/README.md
+-- Usage : voir le README à la racine (Mode d'emploi, §4)
 -- Les embeddings sont laissés NULL : ils seront calculés à l'ingestion du corpus (S3).
 -- ============================================================================
 BEGIN;

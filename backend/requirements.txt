@@ -28,5 +28,4 @@ python-docx==1.2.0
 # Appel du service IA
 httpx==0.29.0
 
-# Tests
-pytest==9.2.0
+# Tests et linter : voir requirements-dev.txt

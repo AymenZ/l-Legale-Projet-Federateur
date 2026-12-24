@@ -1,6 +1,6 @@
 """Inscription, connexion (OAuth2 mot de passe), rotation des refresh tokens, déconnexion."""
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -16,7 +16,7 @@ INVALID_CREDENTIALS = "E-mail ou mot de passe incorrect."
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def normalize_email(email: str) -> str:

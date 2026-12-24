@@ -6,12 +6,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app import llm
+from app.config import settings
 from app.embeddings import EMBEDDING_MODEL_NAME
 from app.extract import InvalidInputError, extract_text, validate_text
 from app.retrieval import Passage, retrieve_batch
 from app.schemas import ClauseVerdict, ContractAnalysis, Source
 from app.segment import Clause, guess_category, segment
-from app.config import settings
 
 RISK_ORDER = {"faible": 0, "moyen": 1, "eleve": 2}
 

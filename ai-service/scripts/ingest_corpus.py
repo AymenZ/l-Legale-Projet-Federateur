@@ -11,15 +11,14 @@ import argparse
 import html
 import re
 import time
-from datetime import datetime, timezone
-from pathlib import Path
+from datetime import UTC, datetime
 
 import pyarrow.parquet as pq
 from sqlalchemy import text
 
-from app.embeddings import EMBEDDING_MODEL_NAME, embed
 from app.config import ROOT_DIR
 from app.db import engine
+from app.embeddings import EMBEDDING_MODEL_NAME, embed
 
 PARQUET = ROOT_DIR / "data" / "corpus" / "code_travail.parquet"
 COLUMNS = ["num", "texte", "dateDebut", "dateFin", "fullSectionsTitre"]
@@ -69,7 +68,7 @@ def load_articles(limit: int | None) -> list[dict]:
                 "article_ref": num,
                 "section_title": clean_section(r["fullSectionsTitre"]),
                 "content": body,
-                "valid_from": datetime.fromtimestamp(r["dateDebut"] / 1000, tz=timezone.utc).date(),
+                "valid_from": datetime.fromtimestamp(r["dateDebut"] / 1000, tz=UTC).date(),
             }
         )
         if limit and len(articles) >= limit:

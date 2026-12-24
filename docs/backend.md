@@ -1,7 +1,7 @@
 # Backend I-Légale — ce qui a été construit, et comment le tester
 
 > Guide de l'API REST (Séance 4) : architecture, rôles, authentification, routes, sécurité, puis pas à pas
-> pour lancer, tester et voir les résultats en base. Référence technique courte : [`backend/README.md`](../backend/README.md).
+> pour lancer, tester et voir les résultats en base. Vue d'ensemble du projet : [`README.md`](../README.md).
 > Contrat d'interface complet : [`docs/openapi.json`](openapi.json).
 
 ---
@@ -93,7 +93,7 @@ backend/
 ├── migrations/versions/            # 0001 schéma · 0002 index plein texte · 0003 auth, rôles, partage, audit
 ├── scripts/create_admin.py         # créer un administrateur
 ├── seed/seed.sql                   # données de test
-├── tests/                          # 33 tests pytest
+├── tests/                          # 67 tests pytest
 └── storage/uploads/                # fichiers déposés (ignoré par Git)
 ```
 
@@ -405,10 +405,11 @@ python -m scripts.create_admin --email admin@ilegale.fr --name "Admin I-Légale"
 ```powershell
 cd backend
 .venv\Scripts\activate
+pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-Résultat attendu : `33 passed`. Le conteneur PostgreSQL doit tourner. Les tests :
+Résultat attendu : `67 passed`. Le conteneur PostgreSQL doit tourner. Les tests :
 
 - créent une base séparée **`federateur_test`** et la migrent avec Alembic (la base de dev n'est jamais touchée) ;
 - vident les tables avant chaque test ;
@@ -417,10 +418,13 @@ Résultat attendu : `33 passed`. Le conteneur PostgreSQL doit tourner. Les tests
 
 | Fichier | Ce qui est vérifié |
 |:---|:---|
-| `test_auth.py` (11) | Inscription, e-mail insensible à la casse, politique de mot de passe, rôle admin refusé, même erreur pour e-mail inconnu et mauvais mot de passe, blocage après 5 échecs (429), tokens invalides / expirés / falsifiés, rotation et détection de réutilisation, déconnexion, changement de mot de passe, en-têtes de sécurité |
+| `test_auth.py` (12) | Inscription, e-mail insensible à la casse, politique de mot de passe, rôle admin refusé, même erreur pour e-mail inconnu et mauvais mot de passe, blocage après 5 échecs (429), tokens invalides / expirés / falsifiés, rotation et détection de réutilisation, déconnexion, changement de mot de passe, en-têtes de sécurité |
 | `test_contracts.py` (6) | Dépôt de texte, doublon (409), DOCX déposé puis retéléchargé à l'identique, faux PDF et PDF corrompu (422), fichier trop gros (413), isolation entre utilisateurs (404), erreurs de validation (422) |
 | `test_analyses.py` (10) | Analyse synchrone (201) enregistrée avec clauses et articles, tâche de fond (202 puis succès), mode selon le rôle, réutilisation du contrat, pannes de l'IA (503, 504) enregistrées, échec en tâche de fond, synchrone refusé pour un texte long, validation des requêtes, historique filtré et isolé, parcours complet partage → annotation → révocation |
 | `test_admin_and_accounts.py` (6) | Routes admin interdites aux autres, validation d'un juriste, désactivation effective immédiatement, un admin ne peut pas se bloquer lui-même, statistiques et journal d'audit, suppression de compte (RGPD) |
+| `test_api.py` (18) | Tests de l'audit de la séance 6 : santé, analyse nominale (201), rejets (422), mock de l'IA, contraintes des DTOs, jeton exigé sur toutes les routes privées |
+| `test_routes.py` (5) | Profil, déconnexion de tous les appareils, détail d'un utilisateur, suppression d'analyse, liste des partages, modification des annotations |
+| `test_ai_client.py` (10) | Vrai client du service IA avec un réseau simulé : jeton envoyé, délai dépassé, service arrêté, réponses invalides |
 
 Lancer un seul fichier ou un seul test :
 
