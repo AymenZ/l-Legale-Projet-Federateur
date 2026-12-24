@@ -1,15 +1,15 @@
 """Contrats : dépôt (fichier PDF/DOCX ou texte), liste, consultation, téléchargement, suppression."""
 import uuid
 from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import APIRouter, File, Form, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, File, Form, Response, UploadFile, status
 
 from app.api.deps import ClientIP, CurrentUser, DbSession, PageParams
 from app.core.exceptions import NotFoundError
 from app.schemas.common import ErrorResponse, Page
 from app.schemas.contract import ContractDetail, ContractOut, ContractTextCreate
-from app.services import contract_service, file_storage
+from app.services import contract_service
 
 router = APIRouter(prefix="/contracts", tags=["Contrats"])
 
@@ -47,18 +47,17 @@ def get_contract(contract_id: uuid.UUID, user: CurrentUser, db: DbSession):
     return contract_service.get_owned(db, user, contract_id)
 
 
-@router.get("/{contract_id}/file", summary="Télécharger le fichier d'origine", response_class=FileResponse,
+@router.get("/{contract_id}/file", summary="Télécharger le fichier d'origine", response_class=Response,
             responses={404: {"model": ErrorResponse}})
 def download_contract(contract_id: uuid.UUID, user: CurrentUser, db: DbSession):
     contract = contract_service.get_owned(db, user, contract_id)
-    if not contract.file_path:
-        raise NotFoundError("Ce contrat a été déposé sous forme de texte : aucun fichier.")
-    path = file_storage.resolve(contract.file_path)
-    if not path.is_file():
-        raise NotFoundError("Fichier introuvable sur le serveur.")
+    if contract.file is None:
+        raise NotFoundError("Aucun fichier pour ce contrat (texte collé).")
     media = "application/pdf" if contract.source_type == "pdf" else \
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    return FileResponse(path, media_type=media, filename=contract.file_name or f"contrat.{contract.source_type}")
+    name = quote(contract.file_name or f"contrat.{contract.source_type}", safe="")
+    return Response(contract.file.content, media_type=media,
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{name}"})
 
 
 @router.delete("/{contract_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Supprimer un contrat",

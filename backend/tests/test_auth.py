@@ -2,7 +2,9 @@
 from datetime import UTC, datetime, timedelta
 
 import jwt
+from starlette.requests import Request
 
+from app.api.deps import client_ip
 from app.core.config import settings
 from tests.conftest import PASSWORD, login, register
 
@@ -89,6 +91,11 @@ def test_change_password_revokes_sessions(client):
     assert client.post("/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]}).status_code == 401
     assert login(client, "gina@test.fr").status_code == 401
     assert login(client, "gina@test.fr", "NouveauMotDePasse9").status_code == 200
+
+
+def test_client_ip_accepts_only_real_addresses():
+    for host, expected in (("203.0.113.7", "203.0.113.7"), ("x" * 200, None), ("2001:db8::1", "2001:db8::1")):
+        assert client_ip(Request({"type": "http", "client": (host, 0)})) == expected
 
 
 def test_security_headers(client):

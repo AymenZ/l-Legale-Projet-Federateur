@@ -80,7 +80,6 @@ backend/
 │   │   ├── lawyer_service.py       # annuaire, profil de juriste
 │   │   ├── contract_service.py     # dépôt (fichier / texte), accès, suppression
 │   │   ├── text_extraction.py      # contrôle du type de fichier + extraction du texte
-│   │   ├── file_storage.py         # écriture des fichiers hors Git
 │   │   ├── analysis_service.py     # lancement, persistance, historique, partage, annotations
 │   │   ├── ai_client.py            # appel du service IA, validation de sa réponse
 │   │   ├── admin_service.py        # comptes, validation des juristes, stats, audit
@@ -90,11 +89,10 @@ backend/
 │       └── v1/
 │           ├── router.py           # regroupe toutes les routes sous /api/v1
 │           └── endpoints/          # auth.py  users.py  contracts.py  analyses.py  lawyers.py  admin.py  health.py
-├── migrations/versions/            # 0001 schéma · 0002 index plein texte · 0003 auth, rôles, partage, audit
+├── migrations/versions/            # 0001 schéma · 0002 index plein texte · 0003 auth, rôles, partage, audit · 0004 fichiers en base
 ├── scripts/create_admin.py         # créer un administrateur
 ├── seed/seed.sql                   # données de test
-├── tests/                          # 67 tests pytest
-└── storage/uploads/                # fichiers déposés (ignoré par Git)
+└── tests/                          # 68 tests pytest
 ```
 
 **Règle des couches** (demandée par le cours, « pas de Fat Controller ») :
@@ -409,7 +407,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-Résultat attendu : `67 passed`. Le conteneur PostgreSQL doit tourner. Les tests :
+Résultat attendu : `68 passed`. Le conteneur PostgreSQL doit tourner. Les tests :
 
 - créent une base séparée **`federateur_test`** et la migrent avec Alembic (la base de dev n'est jamais touchée) ;
 - vident les tables avant chaque test ;
@@ -418,7 +416,7 @@ Résultat attendu : `67 passed`. Le conteneur PostgreSQL doit tourner. Les tests
 
 | Fichier | Ce qui est vérifié |
 |:---|:---|
-| `test_auth.py` (12) | Inscription, e-mail insensible à la casse, politique de mot de passe, rôle admin refusé, même erreur pour e-mail inconnu et mauvais mot de passe, blocage après 5 échecs (429), tokens invalides / expirés / falsifiés, rotation et détection de réutilisation, déconnexion, changement de mot de passe, en-têtes de sécurité |
+| `test_auth.py` (13) | Inscription, e-mail insensible à la casse, politique de mot de passe, rôle admin refusé, même erreur pour e-mail inconnu et mauvais mot de passe, blocage après 5 échecs (429), tokens invalides / expirés / falsifiés, rotation et détection de réutilisation, déconnexion, changement de mot de passe, en-têtes de sécurité |
 | `test_contracts.py` (6) | Dépôt de texte, doublon (409), DOCX déposé puis retéléchargé à l'identique, faux PDF et PDF corrompu (422), fichier trop gros (413), isolation entre utilisateurs (404), erreurs de validation (422) |
 | `test_analyses.py` (10) | Analyse synchrone (201) enregistrée avec clauses et articles, tâche de fond (202 puis succès), mode selon le rôle, réutilisation du contrat, pannes de l'IA (503, 504) enregistrées, échec en tâche de fond, synchrone refusé pour un texte long, validation des requêtes, historique filtré et isolé, parcours complet partage → annotation → révocation |
 | `test_admin_and_accounts.py` (6) | Routes admin interdites aux autres, validation d'un juriste, désactivation effective immédiatement, un admin ne peut pas se bloquer lui-même, statistiques et journal d'audit, suppression de compte (RGPD) |
@@ -522,7 +520,7 @@ mot de passe du `.env`, base `federateur_db`).
 |:---|:---|
 | `users` | `hashed_password` commence par `$argon2id$` après une connexion : jamais de mot de passe en clair |
 | `lawyer_profiles` | Statut des juristes, `is_listed` |
-| `contracts` | `content_hash`, `file_path` (nom aléatoire), `extracted_text` |
+| `contracts` | `content_hash`, `extracted_text` ; le fichier est dans `contract_files` |
 | `analyses` | `status`, `global_risk_level`, `latency_ms`, `raw_output` (JSON complet de l'IA) |
 | `clause_analyses` | Une ligne par clause : verdict, `rule_quote`, `clause_value`, `comparison` |
 | `clause_sources` | Articles cités, liés à `legal_articles` |
@@ -554,7 +552,7 @@ SELECT created_at, action, actor_id, target_type, details FROM audit_logs ORDER 
 DELETE FROM login_attempts WHERE email = 'sarah.client@example.com';
 ```
 
-Les fichiers déposés sont dans `backend/storage/uploads/<id de l'utilisateur>/`, sous un nom aléatoire.
+Les fichiers déposés sont dans la table `contract_files` (depuis la migration 0004).
 
 ---
 

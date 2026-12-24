@@ -35,7 +35,6 @@ partagées avec lui), `admin` (comptes, validation des juristes, statistiques, a
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    settings.upload_dir.mkdir(parents=True, exist_ok=True)
     with SessionLocal() as db:
         interrupted = analysis_service.fail_interrupted(db)
     if interrupted:

@@ -2,7 +2,10 @@
 import io
 
 import docx
+from sqlalchemy import func, select
 
+from app.db.session import SessionLocal
+from app.models import ContractFile
 from tests.conftest import CONTRACT_TEXT, auth_headers
 
 
@@ -32,12 +35,19 @@ def test_docx_upload_and_download(client):
     h = auth_headers(client, "c2@test.fr")
     content = _docx_bytes(CONTRACT_TEXT)
     r = client.post("/api/v1/contracts", headers=h, data={"title": "CDI Word"},
-                    files={"file": ("contrat.docx", content, "application/octet-stream")})
+                    files={"file": ("contrat signé.docx", content, "application/octet-stream")})
     assert r.status_code == 201, r.text
     body = r.json()
     assert body["source_type"] == "docx" and body["file_size_bytes"] == len(content)
     dl = client.get(f"/api/v1/contracts/{body['id']}/file", headers=h)
     assert dl.status_code == 200 and dl.content == content
+    assert "contrat%20sign%C3%A9.docx" in dl.headers["content-disposition"]
+    # Le fichier est en base (le disque d'un hébergeur est effacé) et disparaît avec le contrat
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(ContractFile)) == 1
+    assert client.delete(f"/api/v1/contracts/{body['id']}", headers=h).status_code == 204
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(ContractFile)) == 0
 
 
 def test_upload_rejects_spoofed_and_unsupported_files(client):

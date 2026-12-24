@@ -38,13 +38,13 @@ INSERT INTO legal_articles (id, article_ref, section_title, content, legal_statu
 ON CONFLICT DO NOTHING;
 
 -- 3. Contrats (content_hash calculé en SQL : SHA-256 du texte) ----------------
-INSERT INTO contracts (id, user_id, title, source_type, file_name, file_path, content_hash, extracted_text) VALUES
+INSERT INTO contracts (id, user_id, title, source_type, file_name, content_hash, extracted_text) VALUES
  ('c0000001-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111',
-  'CDI Développeur - Acme', 'pdf', 'cdi_acme.pdf', 'uploads/cdi_acme.pdf',
+  'CDI Développeur - Acme', 'pdf', 'cdi_acme.pdf',
   encode(sha256(convert_to('Article 3. La période d''essai est fixée à huit mois. Article 5. La durée du travail est de 35 heures par semaine.', 'UTF8')), 'hex'),
   'Article 3. La période d''essai est fixée à huit mois. Article 5. La durée du travail est de 35 heures par semaine.'),
  ('c0000002-0000-0000-0000-000000000002', '22222222-2222-2222-2222-222222222222',
-  'CDD Assistant - TPE Trabelsi', 'text', NULL, NULL,
+  'CDD Assistant - TPE Trabelsi', 'text', NULL,
   encode(sha256(convert_to('Article 2. La durée hebdomadaire de travail est de 35 heures.', 'UTF8')), 'hex'),
   'Article 2. La durée hebdomadaire de travail est de 35 heures.')
 ON CONFLICT DO NOTHING;

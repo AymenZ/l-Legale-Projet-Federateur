@@ -4,9 +4,9 @@ from sqlalchemy.orm import Session
 
 from app.core import security
 from app.core.exceptions import AuthenticationError, PermissionDeniedError
-from app.models import Contract, User
+from app.models import User
 from app.schemas.user import UserUpdate
-from app.services import audit_service, file_storage
+from app.services import audit_service
 
 
 def update_me(db: Session, user: User, data: UserUpdate) -> User:
@@ -27,10 +27,7 @@ def delete_account(db: Session, user: User, password: str, ip: str | None) -> No
         remaining = db.scalar(select(User.id).where(User.role == "admin", User.is_active.is_(True), User.id != user.id).limit(1))
         if remaining is None:
             raise PermissionDeniedError("Impossible de supprimer le dernier administrateur actif.")
-    paths = list(db.scalars(select(Contract.file_path).where(Contract.user_id == user.id, Contract.file_path.is_not(None))))
     user_id, role = user.id, user.role
     db.delete(user)
     audit_service.record(db, "user.delete_account", target_type="user", target_id=user_id, ip=ip, details={"role": role})
     db.commit()
-    for path in paths:
-        file_storage.delete(path)
