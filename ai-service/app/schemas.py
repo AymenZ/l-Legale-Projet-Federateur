@@ -1,5 +1,5 @@
 """Schémas Pydantic stricts : sortie de l'IA (contrat de l'API) et sortie brute du LLM."""
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -20,22 +20,22 @@ class Source(BaseModel):
     """Article du Code du travail cité, avec le passage réellement récupéré par le retrieval."""
     article_ref: str = Field(min_length=2, max_length=30, description="Ex. L1221-19")
     extract: str = Field(min_length=1, description="Extrait du texte de l'article")
-    retrieval_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    retrieval_score: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 class ClauseVerdict(BaseModel):
     clause_id: str
-    title: Optional[str] = Field(default=None, description="Titre de l'article du contrat")
+    title: str | None = Field(default=None, description="Titre de l'article du contrat")
     text_extract: str = Field(min_length=1, description="Texte de la clause analysée")
     category: Category
     status: Status
     risk_level: RiskLevel
     explanation: str = Field(min_length=5)
-    suggested_correction: Optional[str] = None
+    suggested_correction: str | None = None
     # Raisonnement du LLM, écrit AVANT le verdict (grille imposée par le schéma JSON)
-    rule_quote: Optional[str] = Field(default=None, description="Règle recopiée mot pour mot depuis l'article")
-    clause_value: Optional[str] = Field(default=None, description="Ce que prévoit la clause sur ce point")
-    comparison: Optional[Comparison] = Field(default=None, description="Comparaison règle / clause")
+    rule_quote: str | None = Field(default=None, description="Règle recopiée mot pour mot depuis l'article")
+    clause_value: str | None = Field(default=None, description="Ce que prévoit la clause sur ce point")
+    comparison: Comparison | None = Field(default=None, description="Comparaison règle / clause")
     sources: list[Source] = Field(
         default_factory=list, description="Articles qui fondent le verdict (vérifiés : tous issus de la recherche)"
     )
@@ -61,7 +61,7 @@ class ContractAnalysis(BaseModel):
     needs_professional: bool
     clauses: list[ClauseVerdict] = Field(min_length=1)
     disclaimer: str = DISCLAIMER
-    latency_ms: Optional[int] = Field(default=None, ge=0)
+    latency_ms: int | None = Field(default=None, ge=0)
     llm_model: str
     embedding_model: str
     prompt_version: str
@@ -86,4 +86,4 @@ class LLMClauseOutput(BaseModel):
     comparaison: Comparison
     risk_level: RiskLevel
     explanation: str = Field(max_length=500, description="Une ou deux phrases claires, cohérentes avec la comparaison")
-    suggested_correction: Optional[str] = Field(max_length=300, description="Seulement si contredit, sinon null")
+    suggested_correction: str | None = Field(max_length=300, description="Seulement si contredit, sinon null")

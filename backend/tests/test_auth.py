@@ -1,5 +1,5 @@
 """Inscription, connexion OAuth2, JWT, rotation des refresh tokens, déconnexion, force brute."""
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 
@@ -52,8 +52,8 @@ def test_brute_force_is_rate_limited(client):
 def test_protected_route_requires_valid_token(client):
     assert client.get("/api/v1/users/me").status_code == 401
     assert client.get("/api/v1/users/me", headers={"Authorization": "Bearer abc.def.ghi"}).status_code == 401
-    expired = jwt.encode({"sub": "00000000-0000-0000-0000-000000000000", "type": "access", "iat": datetime.now(timezone.utc),
-                          "exp": datetime.now(timezone.utc) - timedelta(minutes=1)}, settings.secret_key, "HS256")
+    expired = jwt.encode({"sub": "00000000-0000-0000-0000-000000000000", "type": "access", "iat": datetime.now(UTC),
+                          "exp": datetime.now(UTC) - timedelta(minutes=1)}, settings.secret_key, "HS256")
     assert client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
     forged = jwt.encode({"sub": "x", "type": "access", "iat": 0, "exp": 9999999999}, "autre-secret-" * 4, "HS256")
     assert client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {forged}"}).status_code == 401

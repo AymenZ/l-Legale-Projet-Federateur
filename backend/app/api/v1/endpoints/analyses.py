@@ -7,7 +7,13 @@ from fastapi import APIRouter, BackgroundTasks, Query, Response, status
 
 from app.api.deps import ApprovedLawyer, ClientIP, CurrentUser, DbSession, PageParams
 from app.schemas.analysis import (
-    AnalysisDetail, AnalysisSummary, AnalyzeRequest, AnnotationCreate, AnnotationOut, AnnotationUpdate, ShareCreate,
+    AnalysisDetail,
+    AnalysisSummary,
+    AnalyzeRequest,
+    AnnotationCreate,
+    AnnotationOut,
+    AnnotationUpdate,
+    ShareCreate,
     ShareOut,
 )
 from app.schemas.common import ErrorResponse, Page

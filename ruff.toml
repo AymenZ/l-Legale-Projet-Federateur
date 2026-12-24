@@ -1,0 +1,28 @@
+# Linter Ruff pour tout le Python du dépôt (backend/ et ai-service/).
+# Lancer depuis la racine : ruff check .        Corriger ce qui peut l'être : ruff check . --fix
+target-version = "py311"
+line-length = 120
+extend-exclude = ["node_modules", "frontend"]
+
+[lint]
+select = [
+    "E", "W",  # style PEP 8 (pycodestyle)
+    "F",       # imports et variables inutilisés, noms inconnus (pyflakes)
+    "I",       # ordre des imports (isort)
+    "B",       # pièges fréquents (bugbear)
+    "UP",      # syntaxe Python moderne
+    "S",       # sécurité : secrets en dur, appels dangereux (bandit)
+]
+ignore = [
+    "E501",  # longueur de ligne : visée à 120, mais non bloquante (textes et messages en français)
+    "B905",  # zip() sans strict= : les listes ont la même longueur par construction
+]
+
+[lint.isort]
+known-first-party = ["app", "tests", "scripts"]
+
+[lint.per-file-ignores]
+"**/tests/*" = ["S101", "S105", "S106"]            # assert et mots de passe fictifs : normal dans les tests
+"backend/migrations/versions/*" = ["I", "UP"]      # migrations déjà publiées : on ne les modifie plus
+"ai-service/scripts/*" = ["E402", "S603", "S607"]  # sys.path modifié avant les imports ; appel de nvidia-smi
+"ai-service/poc_inference.py" = ["E402"]

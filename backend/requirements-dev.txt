@@ -1,0 +1,7 @@
+# Outils de développement et de CI (tests, couverture, linter), en plus des dépendances de l'API.
+# Installation : pip install -r requirements-dev.txt
+-r requirements.txt
+
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.8

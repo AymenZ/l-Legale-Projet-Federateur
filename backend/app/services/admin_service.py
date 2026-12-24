@@ -1,7 +1,7 @@
 """Administration : comptes, validation des juristes, statistiques, journal d'audit.
 Par respect de la confidentialité, l'admin ne lit pas le contenu des contrats des utilisateurs."""
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Date, cast, func, or_, select
 from sqlalchemy.orm import Session
@@ -74,7 +74,7 @@ def review_lawyer(db: Session, admin: User, user_id: uuid.UUID, data: LawyerRevi
     profile.status = {"approve": "approved", "reject": "rejected", "suspend": "suspended"}[data.decision]
     if profile.status != "approved":
         profile.is_listed = False
-    profile.reviewed_by_id, profile.reviewed_at = admin.id, datetime.now(timezone.utc)
+    profile.reviewed_by_id, profile.reviewed_at = admin.id, datetime.now(UTC)
     audit_service.record(db, f"admin.lawyer_{data.decision}", actor_id=admin.id, target_type="user",
                          target_id=user.id, ip=ip, details={"note": data.note} if data.note else None)
     db.commit()
@@ -90,7 +90,7 @@ def _group_count(db: Session, column, *where) -> dict[str, int]:
 
 
 def stats(db: Session) -> StatsOut:
-    since = datetime.now(timezone.utc) - timedelta(days=30)
+    since = datetime.now(UTC) - timedelta(days=30)
     day = cast(Analysis.created_at, Date)
     per_day = db.execute(select(day, func.count()).where(Analysis.created_at >= since).group_by(day).order_by(day)).all()
     avg = db.scalar(select(func.avg(Analysis.latency_ms)).where(Analysis.status == "success"))

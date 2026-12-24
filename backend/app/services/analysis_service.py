@@ -5,7 +5,7 @@ Règle d'accès : une analyse est lisible par le propriétaire du contrat, et pa
 avec qui elle a été partagée. Dans tous les autres cas : 404 (on ne révèle pas son existence)."""
 import logging
 import uuid
-from datetime import date, datetime, time, timezone
+from datetime import UTC, date, datetime, time
 
 from fastapi import BackgroundTasks
 from sqlalchemy import func, select, update
@@ -15,11 +15,26 @@ from app.core.config import settings
 from app.core.exceptions import AppError, ConflictError, InvalidInputError, NotFoundError, PermissionDeniedError
 from app.db.session import SessionLocal
 from app.models import (
-    Analysis, AnalysisShare, Annotation, ClauseAnalysis, ClauseSource, Contract, LawyerProfile, LegalArticle, User,
+    Analysis,
+    AnalysisShare,
+    Annotation,
+    ClauseAnalysis,
+    ClauseSource,
+    Contract,
+    LawyerProfile,
+    LegalArticle,
+    User,
 )
 from app.schemas.analysis import (
-    AnalysisDetail, AnalysisSummary, AnalyzeRequest, AnnotationCreate, AnnotationOut, AnnotationUpdate, ClauseOut,
-    ShareOut, SourceOut,
+    AnalysisDetail,
+    AnalysisSummary,
+    AnalyzeRequest,
+    AnnotationCreate,
+    AnnotationOut,
+    AnnotationUpdate,
+    ClauseOut,
+    ShareOut,
+    SourceOut,
 )
 from app.services import ai_client, audit_service, contract_service
 
@@ -168,9 +183,9 @@ def get_owned(db: Session, user: User, analysis_id: uuid.UUID) -> Analysis:
 
 def _period(query, date_from: date | None, date_to: date | None):
     if date_from:
-        query = query.where(Analysis.created_at >= datetime.combine(date_from, time.min, tzinfo=timezone.utc))
+        query = query.where(Analysis.created_at >= datetime.combine(date_from, time.min, tzinfo=UTC))
     if date_to:
-        query = query.where(Analysis.created_at <= datetime.combine(date_to, time.max, tzinfo=timezone.utc))
+        query = query.where(Analysis.created_at <= datetime.combine(date_to, time.max, tzinfo=UTC))
     return query
 
 

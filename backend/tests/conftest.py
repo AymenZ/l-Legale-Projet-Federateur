@@ -3,9 +3,17 @@ test ; service IA simulé (aucun GPU nécessaire) ; dossier de fichiers temporai
 
 Prérequis : `docker compose up -d` (le conteneur PostgreSQL doit tourner)."""
 import os
+import secrets
 
-os.environ["POSTGRES_DB"] = "federateur_test"  # AVANT tout import de l'application
+# AVANT tout import de l'application. TEST_POSTGRES_DB permet de lancer plusieurs suites en parallèle.
+TEST_DB = os.environ.get("TEST_POSTGRES_DB", "federateur_test")
+if not TEST_DB.isidentifier() or "test" not in TEST_DB:
+    raise RuntimeError("TEST_POSTGRES_DB doit désigner une base de test : ses tables sont vidées à chaque test.")
+os.environ["POSTGRES_DB"] = TEST_DB
 os.environ["ENVIRONMENT"] = "test"
+# Secrets jetables, tirés au hasard à chaque exécution : aucun secret dans le dépôt ni dans la CI.
+os.environ["SECRET_KEY"] = secrets.token_urlsafe(48)
+os.environ["AI_SERVICE_TOKEN"] = secrets.token_urlsafe(32)
 
 from pathlib import Path  # noqa: E402
 
@@ -27,8 +35,8 @@ def test_database():
     admin_url = settings.database_url.set(database="postgres")
     engine = create_engine(admin_url, isolation_level="AUTOCOMMIT")
     with engine.connect() as conn:
-        if not conn.scalar(text("SELECT 1 FROM pg_database WHERE datname = 'federateur_test'")):
-            conn.execute(text("CREATE DATABASE federateur_test"))
+        if not conn.scalar(text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": TEST_DB}):
+            conn.execute(text(f"CREATE DATABASE {TEST_DB}"))
     engine.dispose()
     with create_engine(settings.database_url).begin() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))

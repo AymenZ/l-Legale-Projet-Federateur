@@ -1,17 +1,17 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "I-LÃ©gale API",
-    "description": "\nAPI d'**I-LÃ©gale** : vÃ©rification de la conformitÃ© des contrats de travail au droit franÃ§ais.\n\n**Authentification** : OAuth2 (flux mot de passe) avec JWT. Cliquer sur **Authorize**, saisir l'e-mail\ndans `username` et le mot de passe. Le token d'accÃ¨s dure 15 minutes ; `POST /auth/refresh` le renouvelle.\n\n**RÃ´les** : `client` (dÃ©pose et analyse ses contrats), `juriste` (validÃ© par un admin : annote les analyses\npartagÃ©es avec lui), `admin` (comptes, validation des juristes, statistiques, audit).\n\n*Information juridique non contractuelle, ne remplace pas l'avis d'un professionnel.*\n",
+    "title": "I-Légale API",
+    "description": "\nAPI d'**I-Légale** : vérification de la conformité des contrats de travail au droit français.\n\n**Authentification** : OAuth2 (flux mot de passe) avec JWT. Cliquer sur **Authorize**, saisir l'e-mail\ndans `username` et le mot de passe. Le token d'accès dure 15 minutes ; `POST /auth/refresh` le renouvelle.\n\n**Rôles** : `client` (dépose et analyse ses contrats), `juriste` (validé par un admin : annote les analyses\npartagées avec lui), `admin` (comptes, validation des juristes, statistiques, audit).\n\n*Information juridique non contractuelle, ne remplace pas l'avis d'un professionnel.*\n",
     "version": "1.0.0"
   },
   "paths": {
     "/api/v1/health": {
       "get": {
         "tags": [
-          "SystÃ¨me"
+          "Système"
         ],
-        "summary": "Ã‰tat de l'API, de la base et du service IA",
+        "summary": "État de l'API, de la base et du service IA",
         "operationId": "health_api_v1_health_get",
         "responses": {
           "200": {
@@ -30,8 +30,8 @@
         "tags": [
           "Authentification"
         ],
-        "summary": "CrÃ©er un compte (client ou juriste)",
-        "description": "Un juriste est crÃ©Ã© Â« en attente Â» : un administrateur doit le valider. Mot de passe : au moins 10 caractÃ¨res, une lettre et un chiffre.",
+        "summary": "Créer un compte (client ou juriste)",
+        "description": "Un juriste est créé « en attente » : un administrateur doit le valider. Mot de passe : au moins 10 caractères, une lettre et un chiffre.",
         "operationId": "register_api_v1_auth_register_post",
         "requestBody": {
           "content": {
@@ -55,7 +55,7 @@
             }
           },
           "409": {
-            "description": "E-mail dÃ©jÃ  utilisÃ©",
+            "description": "E-mail déjà utilisé",
             "content": {
               "application/json": {
                 "schema": {
@@ -83,7 +83,7 @@
           "Authentification"
         ],
         "summary": "Se connecter (OAuth2, flux mot de passe)",
-        "description": "Formulaire OAuth2 : `username` = e-mail, `password`. Renvoie un token d'accÃ¨s JWT (15 min) et un refresh token (7 jours). AprÃ¨s 5 Ã©checs en 15 min, le compte est bloquÃ© temporairement (429).",
+        "description": "Formulaire OAuth2 : `username` = e-mail, `password`. Renvoie un token d'accès JWT (15 min) et un refresh token (7 jours), aussi déposé dans un cookie httpOnly pour le frontend. Après 5 échecs en 15 min, le compte est bloqué temporairement (429).",
         "operationId": "login_api_v1_auth_token_post",
         "requestBody": {
           "content": {
@@ -155,17 +155,24 @@
           "Authentification"
         ],
         "summary": "Renouveler les tokens",
-        "description": "Ã‰change un refresh token valide contre une nouvelle paire. L'ancien est rÃ©voquÃ© (rotation) ; rÃ©utiliser un refresh token dÃ©jÃ  Ã©changÃ© rÃ©voque toute la session.",
+        "description": "Échange un refresh token (corps JSON, ou cookie httpOnly pour le frontend) contre une nouvelle paire. L'ancien est révoqué (rotation) ; réutiliser un refresh token déjà échangé révoque toute la session.",
         "operationId": "refresh_api_v1_auth_refresh_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RefreshRequest"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RefreshRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -206,18 +213,25 @@
         "tags": [
           "Authentification"
         ],
-        "summary": "Se dÃ©connecter",
-        "description": "RÃ©voque la session liÃ©e au refresh token fourni.",
+        "summary": "Se déconnecter",
+        "description": "Révoque la session liée au refresh token (corps JSON ou cookie) et efface le cookie.",
         "operationId": "logout_api_v1_auth_logout_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RefreshRequest"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RefreshRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "204": {
@@ -246,7 +260,7 @@
         "tags": [
           "Authentification"
         ],
-        "summary": "Se dÃ©connecter de tous les appareils",
+        "summary": "Se déconnecter de tous les appareils",
         "operationId": "logout_all_api_v1_auth_logout_all_post",
         "responses": {
           "204": {
@@ -290,7 +304,7 @@
           "Mon compte"
         ],
         "summary": "Supprimer mon compte (RGPD)",
-        "description": "Supprime dÃ©finitivement le compte et toutes ses donnÃ©es (contrats, fichiers, analyses). Confirmation par le mot de passe.",
+        "description": "Supprime définitivement le compte et toutes ses données (contrats, fichiers, analyses). Confirmation par le mot de passe.",
         "operationId": "delete_me_api_v1_users_me_delete",
         "requestBody": {
           "content": {
@@ -374,7 +388,7 @@
           "Mon compte"
         ],
         "summary": "Changer mon mot de passe",
-        "description": "Toutes les sessions ouvertes sont rÃ©voquÃ©es : il faut se reconnecter.",
+        "description": "Toutes les sessions ouvertes sont révoquées : il faut se reconnecter.",
         "operationId": "change_password_api_v1_users_me_password_post",
         "requestBody": {
           "content": {
@@ -413,8 +427,8 @@
         "tags": [
           "Contrats"
         ],
-        "summary": "DÃ©poser un contrat (fichier)",
-        "description": "PDF texte ou DOCX, 10 Mo maximum. Le type est vÃ©rifiÃ© sur le contenu du fichier.",
+        "summary": "Déposer un contrat (fichier)",
+        "description": "PDF texte ou DOCX, 10 Mo maximum. Le type est vérifié sur le contenu du fichier.",
         "operationId": "upload_contract_api_v1_contracts_post",
         "security": [
           {
@@ -443,7 +457,7 @@
             }
           },
           "409": {
-            "description": "Contrat dÃ©jÃ  dÃ©posÃ©",
+            "description": "Contrat déjà déposé",
             "content": {
               "application/json": {
                 "schema": {
@@ -493,11 +507,11 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "description": "NumÃ©ro de page",
+              "description": "Numéro de page",
               "default": 1,
               "title": "Page"
             },
-            "description": "NumÃ©ro de page"
+            "description": "Numéro de page"
           },
           {
             "name": "size",
@@ -507,11 +521,11 @@
               "type": "integer",
               "maximum": 100,
               "minimum": 1,
-              "description": "Ã‰lÃ©ments par page",
+              "description": "Éléments par page",
               "default": 20,
               "title": "Size"
             },
-            "description": "Ã‰lÃ©ments par page"
+            "description": "Éléments par page"
           }
         ],
         "responses": {
@@ -543,7 +557,7 @@
         "tags": [
           "Contrats"
         ],
-        "summary": "DÃ©poser un contrat (texte collÃ©)",
+        "summary": "Déposer un contrat (texte collé)",
         "operationId": "create_text_contract_api_v1_contracts_text_post",
         "requestBody": {
           "content": {
@@ -567,7 +581,7 @@
             }
           },
           "409": {
-            "description": "Contrat dÃ©jÃ  dÃ©posÃ©",
+            "description": "Contrat déjà déposé",
             "content": {
               "application/json": {
                 "schema": {
@@ -609,7 +623,7 @@
         "tags": [
           "Contrats"
         ],
-        "summary": "DÃ©tail d'un contrat (avec son texte)",
+        "summary": "Détail d'un contrat (avec son texte)",
         "operationId": "get_contract_api_v1_contracts__contract_id__get",
         "security": [
           {
@@ -666,7 +680,7 @@
           "Contrats"
         ],
         "summary": "Supprimer un contrat",
-        "description": "Supprime aussi le fichier, les analyses et les partages associÃ©s.",
+        "description": "Supprime aussi le fichier, les analyses et les partages associés.",
         "operationId": "delete_contract_api_v1_contracts__contract_id__delete",
         "security": [
           {
@@ -717,7 +731,7 @@
         "tags": [
           "Contrats"
         ],
-        "summary": "TÃ©lÃ©charger le fichier d'origine",
+        "summary": "Télécharger le fichier d'origine",
         "operationId": "download_contract_api_v1_contracts__contract_id__file_get",
         "security": [
           {
@@ -769,7 +783,7 @@
           "Analyses IA"
         ],
         "summary": "Analyser un contrat",
-        "description": "Sur un contrat dÃ©posÃ© (`contract_id`) ou un texte collÃ© (`title` + `text`).\n\n- `synchronous=false` (dÃ©faut) : **202 Accepted**, l'analyse tourne en tÃ¢che de fond ; suivre `GET /analyses/{id}` jusqu'au statut `success` ou `failed` (en-tÃªte `Location`).\n- `synchronous=true` : **201 Created** avec le rÃ©sultat complet ; rÃ©servÃ© aux textes courts.\n\nLe mode (client ou pro) dÃ©coule du rÃ´le de l'utilisateur.",
+        "description": "Sur un contrat déposé (`contract_id`) ou un texte collé (`title` + `text`).\n\n- `synchronous=false` (défaut) : **202 Accepted**, l'analyse tourne en tâche de fond ; suivre `GET /analyses/{id}` jusqu'au statut `success` ou `failed` (en-tête `Location`).\n- `synchronous=true` : **201 Created** avec le résultat complet ; réservé aux textes courts.\n\nLe mode (client ou pro) découle du rôle de l'utilisateur.",
         "operationId": "analyze_api_v1_analyze_post",
         "requestBody": {
           "content": {
@@ -783,7 +797,7 @@
         },
         "responses": {
           "202": {
-            "description": "Analyse lancÃ©e en tÃ¢che de fond",
+            "description": "Analyse lancée en tâche de fond",
             "content": {
               "application/json": {
                 "schema": {
@@ -802,7 +816,7 @@
             }
           },
           "201": {
-            "description": "Analyse synchrone terminÃ©e",
+            "description": "Analyse synchrone terminée",
             "content": {
               "application/json": {
                 "schema": {
@@ -822,7 +836,7 @@
             }
           },
           "422": {
-            "description": "RequÃªte invalide ou contrat inexploitable",
+            "description": "Requête invalide ou contrat inexploitable",
             "content": {
               "application/json": {
                 "schema": {
@@ -865,7 +879,7 @@
           "Analyses IA"
         ],
         "summary": "Historique de mes analyses",
-        "description": "Filtrable par pÃ©riode, statut et contrat (US-09).",
+        "description": "Filtrable par période, statut et contrat (US-09).",
         "operationId": "history_api_v1_analyses_get",
         "security": [
           {
@@ -952,11 +966,11 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "description": "NumÃ©ro de page",
+              "description": "Numéro de page",
               "default": 1,
               "title": "Page"
             },
-            "description": "NumÃ©ro de page"
+            "description": "Numéro de page"
           },
           {
             "name": "size",
@@ -966,11 +980,11 @@
               "type": "integer",
               "maximum": 100,
               "minimum": 1,
-              "description": "Ã‰lÃ©ments par page",
+              "description": "Éléments par page",
               "default": 20,
               "title": "Size"
             },
-            "description": "Ã‰lÃ©ments par page"
+            "description": "Éléments par page"
           }
         ],
         "responses": {
@@ -1002,8 +1016,8 @@
         "tags": [
           "Analyses IA"
         ],
-        "summary": "DÃ©tail d'une analyse",
-        "description": "Accessible au propriÃ©taire et aux juristes avec qui l'analyse est partagÃ©e.",
+        "summary": "Détail d'une analyse",
+        "description": "Accessible au propriétaire et aux juristes avec qui l'analyse est partagée.",
         "operationId": "get_analysis_api_v1_analyses__analysis_id__get",
         "security": [
           {
@@ -1111,7 +1125,7 @@
           "Analyses IA",
           "Partage avec un juriste"
         ],
-        "summary": "Juristes ayant accÃ¨s Ã  l'analyse",
+        "summary": "Juristes ayant accès à l'analyse",
         "operationId": "list_shares_api_v1_analyses__analysis_id__shares_get",
         "security": [
           {
@@ -1163,7 +1177,7 @@
           "Partage avec un juriste"
         ],
         "summary": "Partager l'analyse avec un juriste",
-        "description": "Le juriste doit Ãªtre validÃ© par un administrateur. Il pourra lire et annoter l'analyse.",
+        "description": "Le juriste doit être validé par un administrateur. Il pourra lire et annoter l'analyse.",
         "operationId": "share_api_v1_analyses__analysis_id__shares_post",
         "security": [
           {
@@ -1242,7 +1256,7 @@
           "Analyses IA",
           "Partage avec un juriste"
         ],
-        "summary": "Retirer l'accÃ¨s d'un juriste",
+        "summary": "Retirer l'accès d'un juriste",
         "operationId": "unshare_api_v1_analyses__analysis_id__shares__lawyer_id__delete",
         "security": [
           {
@@ -1346,7 +1360,7 @@
           "Annotations"
         ],
         "summary": "Annoter une analyse (juriste)",
-        "description": "Avis global ou sur une clause (`clause_id`), avec une dÃ©cision facultative (`valide` / `conteste`). RÃ©servÃ© au juriste avec qui l'analyse est partagÃ©e.",
+        "description": "Avis global ou sur une clause (`clause_id`), avec une décision facultative (`valide` / `conteste`). Réservé au juriste avec qui l'analyse est partagée.",
         "operationId": "annotate_api_v1_analyses__analysis_id__annotations_post",
         "security": [
           {
@@ -1504,7 +1518,7 @@
           "Juristes"
         ],
         "summary": "Annuaire des juristes",
-        "description": "RÃ©servÃ© aux clients connectÃ©s (et aux admins) : juristes validÃ©s ayant choisi d'Ãªtre listÃ©s.",
+        "description": "Réservé aux clients connectés (et aux admins) : juristes validés ayant choisi d'être listés.",
         "operationId": "directory_api_v1_lawyers_get",
         "security": [
           {
@@ -1605,7 +1619,7 @@
           "Juristes"
         ],
         "summary": "Modifier mon profil de juriste",
-        "description": "SpÃ©cialitÃ©, ville et prÃ©sence dans l'annuaire (possible seulement une fois validÃ©).",
+        "description": "Spécialité, ville et présence dans l'annuaire (possible seulement une fois validé).",
         "operationId": "update_my_profile_api_v1_lawyers_me_profile_patch",
         "requestBody": {
           "content": {
@@ -1651,7 +1665,7 @@
         "tags": [
           "Juristes"
         ],
-        "summary": "Analyses partagÃ©es avec moi",
+        "summary": "Analyses partagées avec moi",
         "operationId": "shared_analyses_api_v1_lawyers_me_shared_analyses_get",
         "security": [
           {
@@ -1666,11 +1680,11 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "description": "NumÃ©ro de page",
+              "description": "Numéro de page",
               "default": 1,
               "title": "Page"
             },
-            "description": "NumÃ©ro de page"
+            "description": "Numéro de page"
           },
           {
             "name": "size",
@@ -1680,11 +1694,11 @@
               "type": "integer",
               "maximum": 100,
               "minimum": 1,
-              "description": "Ã‰lÃ©ments par page",
+              "description": "Éléments par page",
               "default": 20,
               "title": "Size"
             },
-            "description": "Ã‰lÃ©ments par page"
+            "description": "Éléments par page"
           }
         ],
         "responses": {
@@ -1809,11 +1823,11 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "description": "NumÃ©ro de page",
+              "description": "Numéro de page",
               "default": 1,
               "title": "Page"
             },
-            "description": "NumÃ©ro de page"
+            "description": "Numéro de page"
           },
           {
             "name": "size",
@@ -1823,11 +1837,11 @@
               "type": "integer",
               "maximum": 100,
               "minimum": 1,
-              "description": "Ã‰lÃ©ments par page",
+              "description": "Éléments par page",
               "default": 20,
               "title": "Size"
             },
-            "description": "Ã‰lÃ©ments par page"
+            "description": "Éléments par page"
           }
         ],
         "responses": {
@@ -1859,7 +1873,7 @@
         "tags": [
           "Administration"
         ],
-        "summary": "DÃ©tail d'un utilisateur",
+        "summary": "Détail d'un utilisateur",
         "operationId": "get_user_api_v1_admin_users__user_id__get",
         "security": [
           {
@@ -1915,8 +1929,8 @@
         "tags": [
           "Administration"
         ],
-        "summary": "Activer / dÃ©sactiver un compte, changer son rÃ´le",
-        "description": "DÃ©sactiver un compte ou changer son rÃ´le rÃ©voque ses sessions. Un admin ne peut pas se dÃ©sactiver lui-mÃªme, et le dernier admin actif ne peut pas Ãªtre retirÃ©.",
+        "summary": "Activer / désactiver un compte, changer son rôle",
+        "description": "Désactiver un compte ou changer son rôle révoque ses sessions. Un admin ne peut pas se désactiver lui-même, et le dernier admin actif ne peut pas être retiré.",
         "operationId": "update_user_api_v1_admin_users__user_id__patch",
         "security": [
           {
@@ -2080,10 +2094,10 @@
                   "type": "null"
                 }
               ],
-              "description": "PrÃ©fixe, ex. Â« auth. Â»",
+              "description": "Préfixe, ex. « auth. »",
               "title": "Action"
             },
-            "description": "PrÃ©fixe, ex. Â« auth. Â»"
+            "description": "Préfixe, ex. « auth. »"
           },
           {
             "name": "actor_id",
@@ -2109,11 +2123,11 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "description": "NumÃ©ro de page",
+              "description": "Numéro de page",
               "default": 1,
               "title": "Page"
             },
-            "description": "NumÃ©ro de page"
+            "description": "Numéro de page"
           },
           {
             "name": "size",
@@ -2123,11 +2137,11 @@
               "type": "integer",
               "maximum": 100,
               "minimum": 1,
-              "description": "Ã‰lÃ©ments par page",
+              "description": "Éléments par page",
               "default": 20,
               "title": "Size"
             },
-            "description": "Ã‰lÃ©ments par page"
+            "description": "Éléments par page"
           }
         ],
         "responses": {
@@ -2280,6 +2294,16 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "access": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "shared"
+            ],
+            "title": "Access",
+            "description": "owner : analyse de l'utilisateur ; shared : partagée avec lui (juriste)",
+            "default": "owner"
+          },
           "error_message": {
             "anyOf": [
               {
@@ -2290,6 +2314,28 @@
               }
             ],
             "title": "Error Message"
+          },
+          "verdict_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Verdict Counts",
+            "description": "Nombre de clauses par verdict"
+          },
+          "source_backed_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Backed Rate",
+            "description": "Part des clauses dont le verdict s'appuie sur au moins un article vérifié du Code du travail. Ce n'est pas une probabilité de justesse du verdict."
           },
           "llm_model": {
             "anyOf": [
@@ -2503,7 +2549,7 @@
         },
         "type": "object",
         "title": "AnalyzeRequest",
-        "description": "Lancer une analyse : soit sur un contrat dÃ©jÃ  dÃ©posÃ© (`contract_id`), soit sur un texte collÃ©\n(`text` + `title`, le contrat est alors crÃ©Ã©). `synchronous=true` attend le rÃ©sultat (201) et n'est\npermis que pour les textes courts ; sinon l'analyse tourne en tÃ¢che de fond (202)."
+        "description": "Lancer une analyse : soit sur un contrat déjà déposé (`contract_id`), soit sur un texte collé\n(`text` + `title`, le contrat est alors créé). `synchronous=true` attend le résultat (201) et n'est\npermis que pour les textes courts ; sinon l'analyse tourne en tâche de fond (202)."
       },
       "AnnotationCreate": {
         "properties": {
@@ -2524,7 +2570,7 @@
               }
             ],
             "title": "Clause Id",
-            "description": "Clause visÃ©e ; vide = avis sur toute l'analyse"
+            "description": "Clause visée ; vide = avis sur toute l'analyse"
           },
           "decision": {
             "anyOf": [
@@ -3091,7 +3137,7 @@
             "maxLength": 60000,
             "minLength": 50,
             "title": "Text",
-            "description": "Texte intÃ©gral du contrat"
+            "description": "Texte intégral du contrat"
           }
         },
         "type": "object",
@@ -3100,7 +3146,7 @@
           "text"
         ],
         "title": "ContractTextCreate",
-        "description": "DÃ©pÃ´t d'un contrat sous forme de texte collÃ© (le dÃ©pÃ´t de fichier passe par multipart)."
+        "description": "Dépôt d'un contrat sous forme de texte collé (le dépôt de fichier passe par multipart)."
       },
       "DailyCount": {
         "properties": {
@@ -3199,7 +3245,7 @@
           "city"
         ],
         "title": "LawyerDirectoryEntry",
-        "description": "Annuaire visible des clients (US-08) : uniquement les juristes validÃ©s ayant choisi d'y figurer."
+        "description": "Annuaire visible des clients (US-08) : uniquement les juristes validés ayant choisi d'y figurer."
       },
       "LawyerProfileOut": {
         "properties": {
@@ -3298,7 +3344,7 @@
               }
             ],
             "title": "Is Listed",
-            "description": "ApparaÃ®tre dans l'annuaire (juriste validÃ©)"
+            "description": "Apparaître dans l'annuaire (juriste validé)"
           }
         },
         "type": "object",
@@ -3326,7 +3372,7 @@
               }
             ],
             "title": "Note",
-            "description": "Motif, conservÃ© dans le journal d'audit"
+            "description": "Motif, conservé dans le journal d'audit"
           }
         },
         "type": "object",
@@ -3570,7 +3616,7 @@
           "full_name"
         ],
         "title": "RegisterRequest",
-        "description": "Inscription publique : client ou juriste. Un juriste reste Â« en attente Â» jusqu'Ã  validation par\nun admin. Le rÃ´le admin ne peut PAS Ãªtre demandÃ© ici (crÃ©Ã© uniquement par script)."
+        "description": "Inscription publique : client ou juriste. Un juriste reste « en attente » jusqu'à validation par\nun admin. Le rôle admin ne peut PAS être demandé ici (créé uniquement par script)."
       },
       "ShareCreate": {
         "properties": {
@@ -3735,7 +3781,7 @@
           "expires_in": {
             "type": "integer",
             "title": "Expires In",
-            "description": "DurÃ©e de validitÃ© du token d'accÃ¨s, en secondes"
+            "description": "Durée de validité du token d'accès, en secondes"
           }
         },
         "type": "object",
@@ -3814,7 +3860,7 @@
           "last_login_at"
         ],
         "title": "UserOut",
-        "description": "Jamais de mot de passe ni de hachÃ© dans une rÃ©ponse."
+        "description": "Jamais de mot de passe ni de haché dans une réponse."
       },
       "UserUpdate": {
         "properties": {
