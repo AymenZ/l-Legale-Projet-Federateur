@@ -36,6 +36,7 @@
 - [Frontend](#-frontend)
 - [Tests et CI/CD](#-tests-et-cicd)
 - [Images Docker](#-images-docker)
+- [Déploiement en ligne](#-déploiement-en-ligne)
 - [Données et sources](#-données-et-sources)
 - [Workflow Git](#-workflow-git)
 - [Feuille de route](#-feuille-de-route)
@@ -122,7 +123,7 @@ flowchart LR
 | **IA / Moteur** | Pipeline RAG écrit en Python · embeddings BGE-M3 (`sentence-transformers`) · LLM local avec Ollama (`llama3.1:8b`) · `pypdf` et `python-docx` pour l'extraction |
 | **Qualité / CI** | Pytest (IA mockée), Ruff, GitHub Actions |
 | **Conteneurisation** | Docker Compose (base), un Dockerfile multi-étapes par service |
-| **Hébergement cible** | Render ou Railway pour l'API et la base, Vercel pour le frontend |
+| **Hébergement** | Vercel (frontend), Render (API), Neon (PostgreSQL), service IA sur le PC de l'équipe via ngrok |
 
 ## 📁 Structure du dépôt
 
@@ -158,6 +159,7 @@ flowchart LR
 │   └── corpus/                  # Code du travail et fiches pratiques (.parquet)
 ├── docs/                        # Cadrage, architecture, guide du backend, benchmark IA, schéma OpenAPI
 ├── docker-compose.yml           # Développement : PostgreSQL + Adminer
+├── docker-compose.prod.yml      # Toute l'application en conteneurs
 ├── ruff.toml                    # Règles du linter
 ├── .env.example                 # Gabarit des variables d'environnement
 └── README.md
@@ -402,17 +404,16 @@ backend/
 │   │   ├── analysis_service.py  # lancement sync/async, persistance, accès, partage, annotations
 │   │   ├── ai_client.py         # appel du service IA + validation de sa réponse
 │   │   ├── admin_service.py     # comptes, validation des juristes, statistiques, audit
-│   │   └── …                    # user, lawyer, audit, text_extraction, file_storage
+│   │   └── …                    # user, lawyer, audit, text_extraction
 │   └── api/
 │       ├── deps.py              # utilisateur courant, contrôle des rôles, pagination
 │       └── v1/
 │           ├── router.py        # assemble les routes sous /api/v1
 │           └── endpoints/       # auth, users, contracts, analyses, lawyers, admin, health
-├── migrations/                  # Alembic (0001 schéma, 0002 index plein texte, 0003 auth/rôles/partage/audit)
+├── migrations/                  # Alembic (0001 schéma, 0002 index plein texte, 0003 auth/rôles/partage/audit, 0004 fichiers en base)
 ├── scripts/create_admin.py      # seul moyen de créer un administrateur
 ├── seed/seed.sql                # données de test
 ├── tests/                       # pytest : base de test dédiée, service IA simulé
-├── storage/uploads/             # fichiers déposés (ignoré par Git)
 ├── alembic.ini
 ├── Dockerfile
 ├── requirements.txt
@@ -518,7 +519,7 @@ frontend/
 │   │   ├── admin/                   # statistiques, juristes, utilisateurs, audit
 │   │   └── compte/                  # profil, mot de passe, suppression du compte
 │   ├── api/                         # SEULE couche qui appelle le réseau
-│   │   ├── client.ts                # fetch, URL (NEXT_PUBLIC_API_URL), token, erreurs, délais
+│   │   ├── client.ts                # fetch, URL de l'API, token, erreurs, délais
 │   │   ├── types.ts                 # types alignés sur les DTOs du backend
 │   │   └── auth.ts analyses.ts lawyers.ts admin.ts
 │   ├── context/AuthContext.tsx      # session de l'utilisateur
@@ -588,7 +589,7 @@ node -e "require('sharp')('ma-photo.jpg').resize({width: 2000}).jpeg({quality: 8
 
 | Suite | Contenu | Commande |
 |---|---|---|
-| **Backend** (`backend/tests/`) | 67 tests, ~95 % de couverture : toutes les routes, droits, validation, pannes de l'IA | `python -m pytest -v` |
+| **Backend** (`backend/tests/`) | 68 tests, ~95 % de couverture : toutes les routes, droits, validation, pannes de l'IA | `python -m pytest -v` |
 | **Service IA** (`ai-service/tests/`) | 21 tests : découpage en clauses, garde-fous anti-hallucination, API interne | `python -m pytest -v` |
 | **Linter** (`ruff.toml`) | Style PEP 8, imports, pièges fréquents, sécurité, sur tout le Python du dépôt | `ruff check .` |
 
@@ -681,12 +682,103 @@ docker build -t ilegale-frontend ./frontend
 docker build -t ilegale-ai ./ai-service
 ```
 
-- **Frontend** : l'adresse de l'API est figée au moment du build. Pour une autre adresse, ajouter
-  `--build-arg NEXT_PUBLIC_API_URL=https://...`.
-- **Service IA** : image volumineuse (PyTorch). Version CPU par défaut ; pour un GPU NVIDIA, ajouter
-  `--build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124`. Ollama n'est pas inclus.
+Ces images sont construites automatiquement par la commande ci-dessous.
 
-Lancer toute l'application avec une seule commande (`docker compose up --build`) fait partie de la séance 7.
+- **Frontend** : il relaie `/api` vers le backend, dont l'adresse est figée au moment du build (`--build-arg BACKEND_URL=...`).
+- **Backend** : applique les migrations de la base à chaque démarrage.
+- **Service IA** : image volumineuse (PyTorch, version CPU). Ollama n'est pas inclus : il tourne sur la machine, avec son GPU.
+
+### Toute l'application en une commande
+
+Prérequis : un `.env` complet (Mode d'emploi, §1 et §6), et Ollama lancé avec son modèle.
+
+```powershell
+docker compose -f docker-compose.prod.yml up --build -d
+```
+
+Ouvrir `http://localhost:3000`, seul port exposé (arrêter `npm run dev` avant : il utilise le même). Au premier
+démarrage, le service IA télécharge BGE-M3 (plus de 2 Go) : l'analyse répond 503 en attendant. Les données sont dans des
+volumes séparés de la base de développement. Pour arrêter sans rien perdre :
+
+```powershell
+docker compose -f docker-compose.prod.yml down
+```
+
+**Charger le Code du travail, une seule fois.** Si la base de développement le contient déjà, le copier (quelques secondes) :
+
+```powershell
+docker exec federateur_postgres pg_dump -U postgres -d federateur_db -t legal_articles --data-only -f /tmp/corpus.sql
+```
+
+```powershell
+docker cp federateur_postgres:/tmp/corpus.sql "$env:TEMP\corpus.sql"
+```
+
+```powershell
+docker cp "$env:TEMP\corpus.sql" ilegale-prod-db-1:/tmp/corpus.sql
+```
+
+```powershell
+docker exec ilegale-prod-db-1 psql -q -U postgres -d federateur_db -f /tmp/corpus.sql
+```
+
+Sinon, le calculer depuis `data/` (long sans GPU) : `docker compose -f docker-compose.prod.yml run --rm ingest`.
+
+## 🌍 Déploiement en ligne
+
+```mermaid
+flowchart LR
+    U["Navigateur"] -- HTTPS --> V["Vercel<br/>frontend"]
+    V -- "relaie /api" --> R["Render<br/>backend"]
+    R --> N[("Neon<br/>PostgreSQL 16 + pgvector")]
+    R -- "HTTPS + jeton interne" --> T["Tunnel ngrok"]
+    T --> P["PC de l'équipe<br/>service IA + Ollama (GPU)"]
+```
+
+Le navigateur n'appelle que l'adresse de Vercel : le cookie de session (`SameSite=Strict`) reste sur un seul site.
+Les fichiers déposés sont stockés dans PostgreSQL, car le disque de Render est effacé à chaque redémarrage.
+Aucun secret n'est dans le dépôt : ils sont saisis dans l'interface de Render.
+
+### Réglages de Render (Web Service)
+
+Branche `develop`, *Root Directory* `backend`, *Language* Docker, région Frankfurt, *Health Check Path* `/health`.
+
+| Variable | Valeur |
+|---|---|
+| `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Paramètres de connexion Neon (sans *connection pooling*) |
+| `POSTGRES_PORT` | `5432` |
+| `PGSSLMODE` | `require` : connexion chiffrée à la base |
+| `SECRET_KEY` | Une valeur neuve, différente du `.env` local |
+| `AI_SERVICE_TOKEN` | La même valeur que dans le `.env` du PC qui fait tourner l'IA |
+| `AI_SERVICE_URL` | Adresse ngrok, `https://...`, sans `/` final |
+| `ENVIRONMENT` | `production` : cookies sécurisés, Swagger désactivé |
+| `FORWARDED_ALLOW_IPS` | `*` : adresse réelle du visiteur, pour la limitation des connexions |
+
+### Réglages de Vercel
+
+*Root Directory* `frontend`, branche de production `develop`, et une variable : `BACKEND_URL`, l'adresse du service Render
+(`https://...onrender.com`). Elle est lue au moment du build : après une modification, redéployer.
+
+### Démarrer l'IA sur le PC (avant chaque utilisation)
+
+Ollama et la base de développement doivent tourner. Depuis `ai-service/`, venv activé :
+
+```powershell
+$env:ENVIRONMENT = "production"; uvicorn app.main:app --port 8001
+```
+
+Dans un second terminal, avec son domaine fixe ngrok :
+
+```powershell
+ngrok http --url=mon-domaine.ngrok-free.dev 8001
+```
+
+Si le PC ou le tunnel est arrêté, le site reste en ligne ; seule l'analyse répond « service indisponible ».
+
+> **Limites connues.** L'offre gratuite de Render s'endort après 15 minutes sans visite et met environ une minute à se
+> réveiller : ouvrir le site quelques minutes avant une démo. Ne pas charger le seed en ligne : le mot de passe de ses comptes
+> est public. La limitation des connexions par adresse IP peut être contournée en appelant Render directement ; celle par
+> compte reste active.
 
 ## 📊 Données et sources
 

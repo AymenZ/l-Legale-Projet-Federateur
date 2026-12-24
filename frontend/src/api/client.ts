@@ -1,7 +1,7 @@
 /**
  * Client HTTP central : le SEUL endroit qui appelle `fetch` (aucune URL en dur dans les composants).
  *
- * - URL de base : NEXT_PUBLIC_API_URL (.env.local).
+ * - URL de base : NEXT_PUBLIC_API_URL (.env.local). Vide en production : même adresse que le site, voir next.config.ts.
  * - Token d'accès gardé en mémoire uniquement (jamais dans localStorage).
  * - Refresh token dans un cookie httpOnly posé par le backend : illisible ici, envoyé grâce à
  *   `credentials: "include"`. Sur un 401, une seule tentative de renouvellement, puis la requête est rejouée.
@@ -91,11 +91,19 @@ const FRIENDLY: Record<number, string> = {
 };
 
 function buildUrl(path: string, query?: RequestOptions["query"]) {
-  const url = new URL(`${API}${path}`);
+  const url = new URL(`${API}${path}`, window.location.origin);
   Object.entries(query ?? {}).forEach(([k, v]) => {
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
   });
   return url.toString();
+}
+
+function unreachable() {
+  return new ApiError(
+    "Serveur inaccessible : réessayez dans une minute. En local, vérifiez que le backend est démarré (port 8000).",
+    0,
+    "network",
+  );
 }
 
 async function send(path: string, opts: RequestOptions): Promise<Response> {
@@ -127,11 +135,7 @@ async function send(path: string, opts: RequestOptions): Promise<Response> {
       throw new ApiError("Délai dépassé : le serveur n'a pas répondu à temps.", 0, "timeout");
     }
     if (controller.signal.reason === "cancelled") throw new ApiError("Requête annulée.", 0, "cancelled");
-    throw new ApiError(
-      "API inaccessible : vérifiez que le backend est démarré (port 8000).",
-      0,
-      "network",
-    );
+    throw unreachable();
   } finally {
     clearTimeout(timer);
   }
@@ -159,7 +163,8 @@ async function toApiError(res: Response): Promise<ApiError> {
   try {
     data = await res.json();
   } catch {
-    /* corps vide ou non JSON */
+    // L'API répond toujours en JSON : une erreur 5xx sans JSON vient du relais, qui ne joint pas le backend.
+    if (res.status >= 500) return unreachable();
   }
   const detail = typeof data.detail === "string" ? data.detail : FRIENDLY[res.status] ?? `Erreur ${res.status}.`;
   const fieldErrors = (data.errors ?? []).map((e) => ({ field: e.field, message: translate(e.message) }));

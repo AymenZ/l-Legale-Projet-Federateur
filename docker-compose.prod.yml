@@ -1,0 +1,103 @@
+# ==============================================================================
+# I-Légale — toute l'application en conteneurs (production)
+# ==============================================================================
+# Démarrer : docker compose -f docker-compose.prod.yml up --build -d
+# Ouvrir   : http://localhost:3000   (seul port exposé)
+# Arrêter  : docker compose -f docker-compose.prod.yml down
+# Prérequis : un .env complet (voir .env.example) et Ollama lancé sur la machine.
+# Première fois : charger le Code du travail (voir le README, « Images Docker »).
+# ==============================================================================
+name: ilegale-prod
+
+x-database: &database
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: ${POSTGRES_USER:-postgres}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans .env}
+  POSTGRES_DB: ${POSTGRES_DB:-federateur_db}
+
+x-ai: &ai
+  build: ./ai-service
+  image: ilegale-ai
+  environment:
+    <<: *database
+    ENVIRONMENT: production
+    AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?définir AI_SERVICE_TOKEN dans .env}
+    LLM_MODEL_NAME: ${LLM_MODEL_NAME:-llama3.1:8b}
+    EMBEDDING_MODEL_NAME: ${EMBEDDING_MODEL_NAME:-BAAI/bge-m3}
+    OLLAMA_HOST: http://host.docker.internal:11434 # Ollama tourne sur la machine, avec son GPU
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  networks: [backend-net, ai-egress]
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans .env}
+      POSTGRES_DB: ${POSTGRES_DB:-federateur_db}
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    networks: [backend-net] # aucun port exposé sur la machine
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-federateur_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ai-service:
+    <<: *ai
+    restart: unless-stopped
+    volumes: ["ai_models:/models"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Chargement du Code du travail, une seule fois (long sans GPU) :
+  #   docker compose -f docker-compose.prod.yml run --rm ingest
+  ingest:
+    <<: *ai
+    profiles: [setup]
+    command: ["python", "-m", "scripts.ingest_corpus"]
+    volumes: ["ai_models:/models", "./data:/data:ro"]
+    depends_on:
+      backend: { condition: service_healthy } # le backend crée les tables
+
+  # Applique les migrations puis démarre l'API. Il n'attend pas le service IA (chargement des modèles) :
+  # sans lui, tout fonctionne sauf l'analyse, qui répond 503.
+  backend:
+    build: ./backend
+    image: ilegale-backend
+    restart: unless-stopped
+    environment:
+      <<: *database
+      ENVIRONMENT: production
+      SECRET_KEY: ${SECRET_KEY:?définir SECRET_KEY dans .env}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?définir AI_SERVICE_TOKEN dans .env}
+      AI_SERVICE_URL: http://ai-service:8001
+      CORS_ORIGINS: http://localhost:3000
+      FORWARDED_ALLOW_IPS: "*" # joignable seulement par le frontend (qui, dans Docker, ne transmet pas l'IP du visiteur)
+    networks: [backend-net, frontend-net]
+    depends_on:
+      db: { condition: service_healthy }
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8000
+    image: ilegale-frontend
+    restart: unless-stopped
+    ports: ["${FRONTEND_PORT:-3000}:3000"]
+    networks: [frontend-net]
+    depends_on:
+      backend: { condition: service_healthy }
+
+volumes:
+  postgres_data:
+  ai_models:
+
+networks:
+  backend-net:
+    internal: true # base, API et service IA : pas d'accès à Internet
+  frontend-net:
+  ai-egress: # le service IA doit joindre Ollama et télécharger BGE-M3 au premier démarrage

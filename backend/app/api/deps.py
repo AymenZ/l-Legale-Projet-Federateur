@@ -1,4 +1,5 @@
 """Dépendances injectées dans les routes : session BDD, utilisateur authentifié, contrôle des rôles."""
+import ipaddress
 import uuid
 from collections.abc import Callable
 from typing import Annotated
@@ -21,7 +22,12 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 
 def client_ip(request: Request) -> str | None:
-    return request.client.host if request.client else None
+    """Adresse du visiteur. Derrière un proxy, uvicorn la lit dans X-Forwarded-For (FORWARDED_ALLOW_IPS) :
+    cet en-tête peut être falsifié, on n'accepte donc qu'une vraie adresse IP."""
+    try:
+        return str(ipaddress.ip_address(request.client.host)) if request.client else None
+    except ValueError:
+        return None
 
 
 ClientIP = Annotated[str | None, Depends(client_ip)]

@@ -36,7 +36,6 @@ class Settings(BaseSettings):
     login_window_minutes: int = 15
 
     # --- Fichiers déposés ---
-    upload_dir: Path = BACKEND_DIR / "storage" / "uploads"
     max_upload_mb: int = 10
     max_contract_chars: int = 60_000
 
