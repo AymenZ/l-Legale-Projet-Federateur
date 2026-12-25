@@ -19,7 +19,7 @@
 > Elle s'adresse aux salariés, aux petits employeurs et aux juristes.
 
 *Projet Fédérateur — Classe ISIL 3-1 · Module Développement Fullstack & Intégration IA*
-
+**Site en ligne :** https://l-legale-projet-federateur.vercel.app
 ---
 
 ## Sommaire
