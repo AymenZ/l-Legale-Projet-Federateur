@@ -27,3 +27,6 @@ uploads/
 
 # Fichiers déposés par les utilisateurs (données personnelles)
 backend/storage/
+
+# Configuration locale de Claude Code
+.claude/
